@@ -1,0 +1,10 @@
+{
+  "Entry": "ExcelToAccess.py",
+  "Name": "ExcelToAccess",
+  "Icon": "assets/logo.png",
+  "Version": "1.0.0",
+  "ProductName": "Excel → Access 匯入工具",
+  "FileDescription": "Excel 工作頁匯入 Access 資料庫",
+  "AddData": ["assets;assets"],
+  "SelfTest": true
+}

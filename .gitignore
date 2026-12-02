@@ -7,14 +7,18 @@ venv/
 .pytest_cache/
 .mypy_cache/
 
-# PyInstaller 建置產物
+# PyInstaller 建置產物（*.spec 是可重現建置設定，保留版控）
 build/
 dist/
-*.spec
 
-# 各工具釋出目錄
-/output/
-/release/
+# 各工具釋出目錄（含工具子目錄）
+output/
+release/
+
+# ExcelToAccess 手動測試產生的 Access 資料庫及鎖定檔
+/ExcelToAccess/test/*.accdb
+*.laccdb
+*.ldb
 
 # 本機 Agent 工具設定（.opencode/skills 為指向 .agents 的 junction）
 .opencode/skills/pyinstaller-portable/
