@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# PyInstaller 建置產物
+build/
+dist/
+*.spec
+
+# 各工具釋出目錄
+/output/
+/release/
+
+# 本機 Agent 工具設定（.opencode/skills 為指向 .agents 的 junction）
+.opencode/skills/pyinstaller-portable/
+
+# 作業系統 / 編輯器
+Thumbs.db
+.DS_Store

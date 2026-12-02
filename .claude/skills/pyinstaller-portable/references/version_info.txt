@@ -1,0 +1,39 @@
+# Windows 檔案版本資訊範本（PyInstaller --version-file）
+#
+# 用法：
+#   1. build.ps1 會自動依 -Version / -Company / -ProductName 產生版本檔，
+#      正常不需要手動使用本檔。
+#   2. 需要自訂欄位時：複製本檔為 build\version_info.txt、改內容，
+#      再於 spec 的 EXE(...) 指定 version=r'build\version_info.txt'。
+#   3. 直接用 PyInstaller 時可加 --version-file build\version_info.txt。
+#
+# filevers / prodvers 必須是「四個整數」的 tuple；字串版本可自由格式。
+# StringTable 的 '040904B0' = 英文(美國) + Unicode(1200)，中文內容可正常顯示。
+
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(1, 0, 0, 0),
+    prodvers=(1, 0, 0, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable(
+        '040904B0',
+        [StringStruct('CompanyName', 'Your Company'),
+         StringStruct('FileDescription', 'BIS 報表下載工具'),
+         StringStruct('FileVersion', '1.0.0'),
+         StringStruct('InternalName', 'BisReportTool'),
+         StringStruct('LegalCopyright', 'Copyright (C) 2026 Your Company'),
+         StringStruct('OriginalFilename', 'BisReportTool.exe'),
+         StringStruct('ProductName', 'BIS 報表下載工具'),
+         StringStruct('ProductVersion', '1.0.0')])
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
