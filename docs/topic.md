@@ -7,6 +7,8 @@
 - [x] `Python免安裝程式製作指南_PyInstaller.docx` — PyInstaller 打包基礎流程、乾淨環境、路徑改裝、圖示與驗收標準
 - [x] `Selenium免安裝程式打包指南_PyInstaller.docx` — Selenium 延遲匯入、Driver 管理、隱藏黑窗、`--selftest` 與實務注意事項
 - [x] `Python_GUI框架選型與PyInstaller打包指南.docx` — tkinter 以外 5 大 GUI 框架比較（CustomTkinter、ttkbootstrap、PySide6、pywebview、Flet）與打包重點
+- [x] `辦公文件與資料庫套件打包指南_PyInstaller.docx` — Excel / PDF / Word / Access（`pyodbc` 32/64 位元驅動排雷）與 Office COM（`pywin32`）打包實戰、體積瘦身與 `--selftest`
+- [x] `Windows桌面整合與體驗優化指南_PyInstaller.docx` — 單一實例防呆（Named Mutex）、檔案拖放（`tkinterdnd2`）、右鍵「傳送到」、系統匣常駐（`pystray`）、桌面通知（`winotify`）與高 DPI／雙螢幕細節
 
 ---
 
