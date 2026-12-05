@@ -1,0 +1,11 @@
+{
+  "Entry": "PdfToExcel.py",
+  "Name": "PdfToExcel",
+  "Icon": "assets/logo.png",
+  "Version": "1.0.0",
+  "ProductName": "PDF 轉 Excel 工具",
+  "FileDescription": "將文字型 PDF 表格轉換為 Excel 工作簿",
+  "AddData": ["assets;assets"],
+  "SelfTest": true,
+  "DpiManifest": true
+}

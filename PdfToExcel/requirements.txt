@@ -1,0 +1,4 @@
+pdfplumber
+openpyxl
+pyinstaller>=6.10
+Pillow
