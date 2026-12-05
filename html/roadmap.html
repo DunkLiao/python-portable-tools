@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卷六 遠征：後續學習地圖｜Python 免安裝工具 戰記</title>
+  <meta name="description" content="Python 免安裝桌面工具的進階學習地圖：非同步架構、設定與帳密保存、logging、Playwright、CI/CD、Nuitka 與 Inno Setup。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="roadmap">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">卷六</p>
+        <h2 class="sidebar-title">遠征</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>本卷目標</strong>
+          從「能交付」走向「能長期維運」：非同步、設定、日誌、現代自動化、CI/CD 與封裝保護。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <nav class="breadcrumb" aria-label="麵包屑">
+        <a href="index.html">首頁</a><span>卷六 遠征</span>
+      </nav>
+
+      <header class="page-hero" data-kanji="遠">
+        <p class="eyebrow">卷之六 · 遠征</p>
+        <h1>後續學習地圖<small>六個待補主題與一份八週排程</small></h1>
+        <p class="lead">
+          前五卷處理的是「把工具交出去」。這一卷處理的是「交出去之後還能活得好」：不卡死、能取消、記得設定、查得到日誌、自動更新、不容易被反編譯。以下六個主題依實用性排序，並附上可立刻動手的練習。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">6 個進階主題</span>
+          <span class="chip">附八週排程</span>
+          <span class="chip">以實務痛點排序</span>
+        </div>
+      </header>
+
+      <article class="content">
+        <section id="async">
+          <h2>非同步架構：進度條與中途取消</h2>
+          <div class="callout callout--story">
+            <div class="callout__label">為何值得學</div>
+            <p>
+              解決桌面自動化工具「按下開始後視窗凍結（沒有回應）」以及「使用者想中途停止卻停不掉」的兩個致命痛點。這是使用者對工具信任度的分水嶺。
+            </p>
+          </div>
+          <h3>核心項目</h3>
+          <ul class="list-clean">
+            <li><b>tkinter／CustomTkinter：</b><code>threading</code> ＋ <code>queue.Queue</code> ＋ <code>threading.Event</code>。背景執行緒只負責做事，透過 queue 回傳進度，主執行緒用 <code>root.after()</code> 輪詢更新 UI。</li>
+            <li><b>PySide6：</b><code>QThread</code> 與 Signal／Slot 通訊機制，避免在背景執行緒直接碰觸 UI 元件。</li>
+            <li><b>安全更新進度條：</b>不要從背景執行緒直接呼叫 GUI 方法；所有畫面更新都交回主執行緒。</li>
+            <li><b>優雅中止：</b>用 <code>threading.Event</code> 當取消旗標，在迴圈每一圈檢查；不要用強制 kill 執行緒。</li>
+            <li><b>即時日誌：</b>把 worker 的訊息放進 queue，再由 UI 定時取出，避免大量 log 拖慢畫面。</li>
+          </ul>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">練習 01</span>
+              <h4>可取消的批次下載</h4>
+              <p>做一個下載 10 個檔案的介面：進度條、即時日誌、取消鍵。取消後 2 秒內停止並保留已完成清單。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">驗收</span>
+              <h4>視窗永不凍結</h4>
+              <p>執行中拖動視窗、按取消、關閉視窗都不應出現「沒有回應」，且關閉後不殘留背景執行緒。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="config">
+          <h2>設定檔、本機資料庫與帳密安全</h2>
+          <div class="callout callout--story">
+            <div class="callout__label">為何值得學</div>
+            <p>
+              實務工具常需保存使用者偏好、執行紀錄或登入帳密。把密碼明碼寫進程式碼或設定檔，是交付後最常見的資安事故。
+            </p>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <caption>三種資料，三種存放方式</caption>
+              <thead>
+                <tr><th>資料類型</th><th>建議方案</th><th>存放位置與重點</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>使用者偏好</td>
+                  <td><code>config.json</code></td>
+                  <td>存放於 <code>%LOCALAPPDATA%&lt;AppName&gt;</code>；記錄上次資料夾、視窗大小、主題。</td>
+                </tr>
+                <tr>
+                  <td>結構化任務紀錄</td>
+                  <td><code>sqlite3</code></td>
+                  <td>同一資料夾下的 <code>history.db</code>；可查詢歷史、統計成功率、匯出報表。</td>
+                </tr>
+                <tr>
+                  <td>帳號密碼／Token</td>
+                  <td><code>keyring</code></td>
+                  <td>保存於 Windows 認證管理員（Credential Manager），設定檔只存「鍵名」不存密文。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              不要自己發明「加密」格式把密碼寫進 JSON。金鑰如果也放在程式裡，等於沒有加密。帳密請交給 Windows 認證管理員，或要求使用者每次輸入。
+            </p>
+          </div>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">練習 02</span>
+              <h4>記住上次的資料夾</h4>
+              <p>把上次開啟的資料夾、視窗尺寸寫入 <code>config.json</code>，重開後還原；同時處理檔案損毀時的回退預設值。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">練習 03</span>
+              <h4>任務歷史查詢</h4>
+              <p>用 sqlite3 記錄每次轉檔的檔名、時間、結果，介面可依日期篩選並匯出 CSV。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="logging">
+          <h2>正式日誌系統（logging 與自動輪替）</h2>
+          <div class="callout callout--story">
+            <div class="callout__label">為何值得學</div>
+            <p>
+              交付給他人後，發生問題時能靠 log 快速定位；同時避免日誌檔無限膨脹，幾個月後吃掉使用者硬碟。
+            </p>
+          </div>
+          <ul class="list-clean">
+            <li><b>RotatingFileHandler：</b>設定單檔大小與保留份數（例如 1 MB × 5 份），超過就自動切檔。</li>
+            <li><b>雙輸出：</b>同一份 log 同時輸出到 GUI 畫面的日誌區與 <code>%LOCALAPPDATA%&lt;AppName&gt;\logs</code>。</li>
+            <li><b>敏感資訊遮罩：</b>帳號、Token、身分證字號在寫入前以 filter 替換成 <code>***</code>。</li>
+            <li><b>格式一致：</b>時間、層級、模組、訊息；例外一定要帶 traceback。</li>
+          </ul>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">輪替日誌的骨架（重點在設定，不在套件）</span>
+            </div>
+            <pre><code>import logging
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+
+def setup_logging(log_dir: Path) -&gt; logging.Logger:
+    log_dir.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(
+        log_dir / "app.log",
+        maxBytes=1_000_000,
+        backupCount=5,
+        encoding="utf-8",
+    )
+    handler.setFormatter(logging.Formatter(
+        "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+    ))
+
+    logger = logging.getLogger("mytool")
+    logger.setLevel(logging.INFO)
+    logger.addHandler(handler)
+    return logger</code></pre>
+          </div>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              錯誤對話框只要顯示「已寫入 log，位置：…」即可，不要把整段 traceback 丟給使用者。traceback 留給 log，畫面留給人看。
+            </p>
+          </div>
+        </section>
+
+        <section id="playwright">
+          <h2>Playwright 進階自動化（對比 Selenium）</h2>
+          <div class="callout callout--story">
+            <div class="callout__label">為何值得學</div>
+            <p>
+              Playwright 執行速度快、內建自動等待，並可直接攔截網頁 API 回傳的 JSON，適合現代前端網頁自動化。當 Selenium 的顯式等待寫到處都是時，通常就是該評估 Playwright 的時候。
+            </p>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <caption>選型比較（概念層面）</caption>
+              <thead>
+                <tr><th>面向</th><th>Selenium</th><th>Playwright</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>瀏覽器支援</td><td>Chrome、Edge、Firefox、Safari 等，生態成熟。</td><td>Chromium、Firefox、WebKit，官方統一管理。</td></tr>
+                <tr><td>等待機制</td><td>需自行搭配顯式等待，較多樣板。</td><td>內建自動等待，元素可用即操作。</td></tr>
+                <tr><td>網路攔截</td><td>需額外設定，較不直覺。</td><td>可直接監聽／改寫 request 與 response。</td></tr>
+                <tr><td>執行速度</td><td>穩定但較慢。</td><td>通常較快，尤其多頁互動。</td></tr>
+                <tr><td>打包</td><td>Driver 策略成熟，體積較小。</td><td>需處理瀏覽器核心與離線部署，體積較大。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="list-clean">
+            <li><b>瀏覽器核心配置：</b>Playwright 需要對應的瀏覽器 binary；打包時要確認執行時找得到，不能只裝 Python 套件。</li>
+            <li><b>離線部署：</b>內網機器無法臨時下載瀏覽器，需預先準備對應版本的 browser bundle 並隨工具交付。</li>
+            <li><b>打包體積：</b>瀏覽器核心會顯著增加體積，通常直接採 <code>--onedir</code>，避免每次啟動解壓。</li>
+          </ul>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              不要一次改寫全部流程。挑一個最穩定、最短的 Selenium 流程，用 Playwright 重寫並比較維護成本；確定值得再擴大。
+            </p>
+          </div>
+        </section>
+
+        <section id="cicd">
+          <h2>自動檢查更新與 GitHub Actions 自動打包</h2>
+          <div class="callout callout--story">
+            <div class="callout__label">為何值得學</div>
+            <p>
+              工具發給多位同事後，版本分散、手動重傳檔案的維運負擔會快速累積。自動化建置與更新提示，是把「小工具」變成「產品」的關鍵一步。
+            </p>
+          </div>
+          <h3>啟動時自動比對版本</h3>
+          <ul class="list-clean">
+            <li>透過內網 JSON 或 GitHub Releases 取得最新版本號與下載連結。</li>
+            <li>比對目前版本（建議語意化版本 <code>1.2.3</code>），有新版本時提示，不要強制更新。</li>
+            <li>下載後比對 <code>SHA256</code>，確認檔案完整再引導使用者替換。</li>
+            <li>更新失敗要能回到舊版，不要讓工具變成「更新後打不開」。</li>
+          </ul>
+          <h3>GitHub Actions 管線</h3>
+          <div class="table-scroll">
+            <table>
+              <caption>建議的建置流程</caption>
+              <thead>
+                <tr><th>步驟</th><th>動作</th><th>目的</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>Checkout 與設定 Python 3.12</td><td>固定建置環境，避免版本漂移。</td></tr>
+                <tr><td>2</td><td>建立乾淨 venv、安裝 requirements 與 PyInstaller</td><td>與本機建置條件一致。</td></tr>
+                <tr><td>3</td><td>執行 <code>build.ps1</code> 或 PyInstaller</td><td>產出 <code>.exe</code> 與版本資訊。</td></tr>
+                <tr><td>4</td><td>執行 <code>--selftest</code></td><td>缺模組或資源時讓 pipeline 直接失敗。</td></tr>
+                <tr><td>5</td><td>產生 <code>SHA256.txt</code> 並上傳 artifact</td><td>供 IT 白名單與使用者驗證。</td></tr>
+                <tr><td>6</td><td>建立 GitHub Release 並附上 zip</td><td>集中版本與下載來源。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              GitHub Actions 的 Windows runner 沒有你的本機環境。凡是在開發機「剛好有裝」的驅動、字型、Office，都必須在 pipeline 中明確處理，否則會出現「本機成功、CI 失敗」。
+            </p>
+          </div>
+        </section>
+
+        <section id="protect">
+          <h2>程式碼保護與進階封裝</h2>
+          <div class="callout callout--story">
+            <div class="callout__label">為何值得學</div>
+            <p>
+              因應保護商業邏輯（防止 PyInstaller 反編譯）、降低防毒誤判，或製作標準安裝精靈的需求。不是每個工具都需要，但遇到時要知道路線。
+            </p>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <caption>PyInstaller、Nuitka、Inno Setup 的分工</caption>
+              <thead>
+                <tr><th>工具</th><th>角色</th><th>適合情境</th><th>代價</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>PyInstaller</td>
+                  <td>把 Python 程式與依賴打包成 exe／資料夾。</td>
+                  <td>絕大多數免安裝工具，快速交付。</td>
+                  <td>可被反編譯；防毒誤判較高。</td>
+                </tr>
+                <tr>
+                  <td>Nuitka</td>
+                  <td>將 Python 編譯為 C 原生機器碼。</td>
+                  <td>需要較高保護性與效能的商業邏輯。</td>
+                  <td>建置時間長、相容性與除錯成本較高。</td>
+                </tr>
+                <tr>
+                  <td>Inno Setup</td>
+                  <td>把 <code>--onedir</code> 輸出封裝成標準 Windows 安裝檔。</td>
+                  <td>需要桌面／開始功能表捷徑、卸載程序、版本升級。</td>
+                  <td>不再是「免安裝」，需要安裝權限與卸載管理。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="list-clean">
+            <li><b>先問需求：</b>是「不要被看到原始碼」還是「不要被防毒誤判」？兩者的解法不同，別把 Nuitka 當萬靈丹。</li>
+            <li><b>簽章優先：</b>程式碼簽章對 SmartScreen 與防毒白名單的效果，通常比換封裝工具更直接。</li>
+            <li><b>安裝檔代價：</b>一旦改用 Inno Setup，就要維護卸載、升級與使用者資料保留策略。</li>
+          </ul>
+        </section>
+
+        <section id="schedule">
+          <h2>八週學習排程</h2>
+          <p>如果每週只能投入 3–5 小時，建議照下列順序推進。每個階段都要有可展示的產出，不要只讀不寫。</p>
+          <div class="table-scroll">
+            <table>
+              <caption>以「一個真實工具」為主軸的八週計畫</caption>
+              <thead>
+                <tr><th>週次</th><th>主題</th><th>產出</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>第 1 週</td><td>非同步與取消</td><td>可取消的批次任務，進度條與即時日誌。</td></tr>
+                <tr><td>第 2 週</td><td>設定與資料保存</td><td><code>config.json</code> ＋ sqlite 歷史紀錄。</td></tr>
+                <tr><td>第 3 週</td><td>帳密與 keyring</td><td>登入資訊存入 Windows 認證管理員。</td></tr>
+                <tr><td>第 4 週</td><td>logging 與輪替</td><td>檔案＋GUI 雙輸出，敏感資訊遮罩。</td></tr>
+                <tr><td>第 5 週</td><td>Playwright 評估</td><td>一個 Selenium 流程改寫並比較。</td></tr>
+                <tr><td>第 6 週</td><td>CI/CD</td><td>GitHub Actions 自動建置＋selftest＋SHA256。</td></tr>
+                <tr><td>第 7 週</td><td>更新機制</td><td>版本比對與 Release 下載流程。</td></tr>
+                <tr><td>第 8 週</td><td>保護與封裝</td><td>Nuitka 試編譯或 Inno Setup 安裝檔。</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist">
+            <div class="checklist__head">
+              <strong>卷六 · 下一步檢分</strong>
+              <button class="btn btn--ghost btn--small" type="button" data-reset-checks>重設勾選</button>
+            </div>
+            <label class="check-item">
+              <input type="checkbox" data-check="async">
+              <span class="box" aria-hidden="true"></span>
+              <span>已選定一個真實痛點，而不是為了學而學。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="data">
+              <span class="box" aria-hidden="true"></span>
+              <span>已確認設定、歷史與帳密各自放在正確位置。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="observability">
+              <span class="box" aria-hidden="true"></span>
+              <span>已能看到工具執行時的 log，且會自動輪替。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="pipeline">
+              <span class="box" aria-hidden="true"></span>
+              <span>已有一條可重複執行的建置流程（本機或 CI）。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="ship">
+              <span class="box" aria-hidden="true"></span>
+              <span>已把下一個版本實際交付給至少一位使用者並收集回饋。</span>
+            </label>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a href="desktop.html">
+          <small>PREV</small>
+          <strong>← 卷五 築城</strong>
+        </a>
+        <a class="next" href="appendix.html">
+          <small>NEXT</small>
+          <strong>附錄 軍鑑 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 卷六</span>
+        <span>出處：<code>docs/topic.md</code></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

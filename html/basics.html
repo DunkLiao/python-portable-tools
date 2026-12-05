@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卷一 打包基礎｜Python 免安裝工具 戰記</title>
+  <meta name="description" content="PyInstaller 打包 Windows 免安裝執行檔的基礎：乾淨虛擬環境、onefile 與 onedir、資源路徑、圖示、build.args.json、selftest、驗收與排解。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="basics">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">卷一</p>
+        <h2 class="sidebar-title">打包基礎</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>本卷目標</strong>
+          能從乾淨環境建出一個在沒有 Python 的電腦上可雙擊、可讀寫設定、圖示正確的免安裝執行檔。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <nav class="breadcrumb" aria-label="麵包屑">
+        <a href="index.html">首頁</a><span>卷一 打包基礎</span>
+      </nav>
+
+      <header class="page-hero" data-kanji="基">
+        <p class="eyebrow">卷之一 · 備戰</p>
+        <h1>打包基礎<small>環境準備、程式碼改裝、圖示製作與驗收標準</small></h1>
+        <p class="lead">
+          把資料夾裡的 Python 程式，變成「別人拿到即可雙擊執行」的 Windows 綠色版應用程式。重點不只是本機跑得起來，而是沒有 Python、沒有原始碼、路徑含中文與空白的目標電腦也能穩定運作。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">PyInstaller 6.10+</span>
+          <span class="chip">Python 3.11 / 3.12</span>
+          <span class="chip">Windows 10 / 11 x64</span>
+        </div>
+      </header>
+
+      <article class="content">
+        <section id="scope">
+          <h2>事前盤點與適用範圍</h2>
+          <p>
+            打包不是「執行一行指令」就好。先確認下列五件事，可以避免八成以上的重工。這份指南適用於 tkinter／PyQt／PySide 桌面 GUI 工具與 CLI 小工具。
+          </p>
+          <div class="table-scroll">
+            <table>
+              <caption>打包前必須確認的五件事</caption>
+              <thead>
+                <tr><th>項目</th><th>要確認的內容</th><th>沒確認的後果</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>入口與類型</td><td>入口檔必須是 <code>.py</code>（例如 <code>main.py</code>），並確認是 GUI 或 CLI。</td><td>GUI 用錯 <code>--console</code> 會多出黑窗；CLI 用 <code>--windowed</code> 會看不到輸出。</td></tr>
+                <tr><td>目標環境</td><td>Windows 10/11、x64、能否連網；建置機 OS 版本應小於或等於目標機。</td><td>在高版本 Windows 建置，拿到舊機可能缺 DLL。</td></tr>
+                <tr><td>隨附資源</td><td>圖片、範本、設定檔、瀏覽器 driver 等外部資料檔。</td><td>執行時出現 <code>FileNotFoundError</code>。</td></tr>
+                <tr><td>封裝模式</td><td>單一 exe（<code>--onefile</code>）或資料夾版（<code>--onedir</code>）。</td><td>大檔用 onefile，啟動慢又容易被防毒掃描。</td></tr>
+                <tr><td>依賴與路徑</td><td><code>requirements.txt</code> 是否齊全；有無寫死絕對路徑或延遲匯入。</td><td>exe 缺模組、找不到檔案、設定寫不進去。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              PyInstaller <b>不支援跨平台交叉編譯</b>，Windows 的 <code>.exe</code> 必須在 Windows 上建置。若程式需要安裝系統服務、寫入註冊表或驅動程式，請改用 Inno Setup 或 MSIX；Web 服務請改用 Docker。
+            </p>
+          </div>
+        </section>
+
+        <section id="venv">
+          <h2>建立乾淨虛擬環境</h2>
+          <p>
+            絕對不要用 Anaconda base 或系統全域 Python 直接打包。那會把大量無關 DLL 與套件一起封裝，執行檔可能膨脹到 300–800 MB，甚至在目標機出現缺少 <code>api-ms-win-*</code> DLL 的錯誤。
+          </p>
+          <p>請使用官方 python.org 安裝的 Python 3.11 或 3.12，建立獨立 <code>.venv</code>：</p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">於專案根目錄執行</span>
+            </div>
+            <pre><code>py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install --upgrade pip
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m pip install "pyinstaller&gt;=6.10"</code></pre>
+          </div>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              建置前先確認 <code>.venv\Scripts\python -c "import sys; print(sys.executable)"</code> 指到專案內的 <code>.venv</code>，而不是全域 Python。這是最容易被忽略、也最常造成體積暴增的一步。
+            </p>
+          </div>
+        </section>
+
+        <section id="mode">
+          <h2>單檔版與資料夾版選型</h2>
+          <p>兩種模式沒有絕對好壞，取決於依賴數量、啟動頻率與交付習慣。</p>
+          <div class="table-scroll">
+            <table>
+              <caption>--onefile 與 --onedir 比較</caption>
+              <thead>
+                <tr><th>比較項目</th><th>單檔版（--onefile）</th><th>資料夾版（--onedir）</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>交付形式</td><td>單一 <code>.exe</code>，傳遞最直覺。</td><td>整個資料夾，壓縮成 <code>.zip</code> 交付，解壓即用。</td></tr>
+                <tr><td>啟動速度</td><td>每次啟動解壓至 <code>%TEMP%\_MEIxxxx</code>，約慢 1–5 秒。</td><td>直接載入 DLL 與模組，啟動快。</td></tr>
+                <tr><td>防毒誤判率</td><td>較高，自我解壓行為容易觸發掃描。</td><td>較低，搭配程式碼簽章效果最佳。</td></tr>
+                <tr><td>更新方式</td><td>替換單一 <code>.exe</code>。</td><td>替換整個資料夾。</td></tr>
+                <tr><td>建議情境</td><td>小型工具、依賴少（tkinter、requests、openpyxl）。</td><td>含 pandas／numpy／PyQt／大型檔案或高頻啟動工具。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              若不確定，先做 <code>--onefile</code> 驗證功能，再用 <code>--onedir</code> 交付正式版。資料夾版雖然看起來不那麼「單檔」，但啟動速度與防毒相容性通常更好。
+            </p>
+          </div>
+        </section>
+
+        <section id="paths">
+          <h2>打包前的程式碼改裝</h2>
+          <p>
+            開發環境與打包後環境最大的差異是「工作目錄」與「檔案讀寫權限」。打包前請做最小改裝，避免雙擊後找不到檔案或設定消失。
+          </p>
+          <h3>區分唯讀資源與可寫資料</h3>
+          <ul class="list-clean">
+            <li><b>讀資源用 <code>resource_path()</code></b>：圖片、圖示、範本等唯讀檔在單檔版會解壓到 <code>sys._MEIPASS</code>，程式關閉即刪除，不可寫入。</li>
+            <li><b>寫檔案用 <code>user_data_dir()</code></b>：設定、日誌與輸出結果一律寫到 <code>%LOCALAPPDATA%&lt;AppName&gt;</code>，不要寫在 exe 旁。</li>
+            <li><b>移除相對工作目錄依賴</b>：不要使用 <code>os.getcwd()</code>；從桌面捷徑啟動時，工作目錄可能是 <code>C:\Windows\System32</code>。</li>
+          </ul>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">paths.py：資源與使用者資料目錄標準寫法</span>
+            </div>
+            <pre><code>import os
+import sys
+from pathlib import Path
+
+APP_NAME = "MyPortableTool"  # 資料夾名稱建議使用 ASCII
+
+
+def is_frozen() -&gt; bool:
+    return getattr(sys, "frozen", False)
+
+
+def app_dir() -&gt; Path:
+    """回傳 exe 所在資料夾；開發時回傳程式所在目錄。"""
+    if is_frozen():
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+
+def resource_path(*parts: str) -&gt; Path:
+    """唯讀資源路徑（圖片、icon、範本、driver）。"""
+    base = Path(getattr(sys, "_MEIPASS", app_dir()))
+    return base.joinpath(*parts)
+
+
+def user_data_dir() -&gt; Path:
+    """可寫資料夾（設定、日誌、輸出檔）。"""
+    base = Path(
+        os.environ.get("LOCALAPPDATA")
+        or Path.home() / "AppData" / "Local"
+    )
+    path = base / APP_NAME
+    path.mkdir(parents=True, exist_ok=True)
+    return path</code></pre>
+          </div>
+
+          <h3>GUI 起手式：DPI、工作列圖示與例外捕捉</h3>
+          <p>
+            GUI 程式打包時通常關閉黑色終端機（<code>console=False</code>）。在無主控台模式下，未捕捉的例外與 <code>print()</code> 輸出會被吞掉，因此需要全域例外處理、導向 <code>devnull</code>、設定 DPI 感知與工作列識別碼。若使用 <code>multiprocessing</code>，必須在 <code>__main__</code> 第一行呼叫 <code>freeze_support()</code>。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">main.py：tkinter GUI 打包起手式</span>
+            </div>
+            <pre><code>import ctypes
+import os
+import sys
+import traceback
+import tkinter as tk
+from datetime import datetime
+from multiprocessing import freeze_support
+
+from paths import resource_path, user_data_dir
+
+
+def enable_dpi_awareness() -&gt; None:
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+def set_taskbar_identity() -&gt; None:
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "yourcompany.mytool.1"
+        )
+    except Exception:
+        pass
+
+
+def install_excepthook(log_path) -&gt; None:
+    def hook(exc_type, exc, tb):
+        with open(log_path, "a", encoding="utf-8") as f:
+            f.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}]\n")
+            f.write("".join(traceback.format_exception(exc_type, exc, tb)))
+        from tkinter import messagebox
+        messagebox.showerror(
+            "程式錯誤",
+            f"發生未預期的錯誤，記錄檔：\n{log_path}",
+        )
+    sys.excepthook = hook
+
+
+if getattr(sys, "frozen", False):
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    freeze_support()
+    enable_dpi_awareness()
+    set_taskbar_identity()
+    install_excepthook(user_data_dir() / "error.log")
+
+    root = tk.Tk()
+    root.title("我的免安裝工具")
+    root.iconbitmap(str(resource_path("assets", "icon.ico")))
+    root.report_callback_exception = sys.excepthook
+    root.mainloop()</code></pre>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              千萬不要用 <code>sys._MEIPASS</code> 存設定檔。單檔版關閉後整個暫存目錄會被刪除，使用者會覺得「設定每次都不見」。
+            </p>
+          </div>
+        </section>
+
+        <section id="selftest">
+          <h2>加入自我檢查模式 --selftest</h2>
+          <p>
+            PyInstaller 透過靜態分析收集模組，無法自動偵測執行期才載入的延遲匯入（例如 Selenium 的 <code>webdriver.ChromeOptions</code>、<code>importlib.import_module</code>）。建議在建立 GUI 之前支援 <code>--selftest &lt;輸出檔路徑&gt;</code>。
+          </p>
+          <p>自我檢查至少應涵蓋：</p>
+          <ul class="list-clean">
+            <li>主動觸發所有延遲匯入的模組與屬性。</li>
+            <li>確認 <code>resource_path()</code> 指向的資源檔真的存在。</li>
+            <li>確認 <code>%LOCALAPPDATA%&lt;AppName&gt;</code> 可以建立並寫入測試檔。</li>
+            <li>將結果寫入純文字檔並回傳 exit code：<code>0</code> 通過、非 <code>0</code> 失敗。</li>
+          </ul>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              <code>--selftest</code> 必須跳過單一實例 Mutex 與 GUI 建立，否則建置時若主程式正在執行，會誤判失敗。反向驗證技巧：故意先移除一項 HiddenImport 建置，確認 selftest 真的會攔截，才代表防線有效。
+            </p>
+          </div>
+        </section>
+
+        <section id="icon">
+          <h2>製作程式圖示</h2>
+          <p>
+            不要直接把單張 PNG 交給 PyInstaller，否則檔案總管小圖示或工作列容易模糊失真。標準做法是先準備 1024×1024 PNG 原始 LOGO，再轉成包含 16／24／32／48／64／128／256 七種尺寸的多層 <code>.ico</code>。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">產生 LOGO 與多尺寸 ICO</span>
+            </div>
+            <pre><code># 1. 離線產生平面風格 1024x1024 PNG LOGO
+python scripts/make_logo.py --text APP --shape rounded `
+  --from "#0F2E5C" --to "#1D6FE0" --out assets/logo.png
+
+# 2. 將 PNG 轉為 7 層多尺寸 ICO 並自動驗證
+python scripts/make_icon.py -i assets/logo.png -o assets/icon.ico</code></pre>
+          </div>
+          <h3>Windows 圖示三處設定缺一不可</h3>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">01 · 檔案總管</span>
+              <h4>exe 圖示</h4>
+              <p>由 PyInstaller 的 <code>icon=assets/icon.ico</code> 決定。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">02 · 視窗左上角</span>
+              <h4>標題列圖示</h4>
+              <p>由程式內 <code>root.iconbitmap(...)</code> 或 Qt 的 <code>setWindowIcon()</code> 決定。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">03 · 工作列</span>
+              <h4>工作列圖示</h4>
+              <p>需搭配 <code>SetCurrentProcessExplicitAppUserModelID</code>，否則會顯示預設 Python 圖示。</p>
+            </div>
+          </div>
+          <p class="aside-note">
+            小圖示設計提醒：確認縮到 16×16 仍能辨識輪廓，避免細線與小字；深色與淺色背景下都要看得清楚。
+          </p>
+        </section>
+
+        <section id="build">
+          <h2>執行 PyInstaller 建置</h2>
+          <h3>方式 A：build.args.json ＋ build.ps1（推薦）</h3>
+          <p>
+            在 Windows PowerShell 5.1 中，直接把中文產品名稱傳入命令列容易造成檔案版本資訊亂碼。建議將建置參數寫入 UTF-8 編碼的 <code>build.args.json</code>（納入版控），再交由 <code>build.ps1</code> 一鍵完成環境檢查、轉 ICO、產生 spec 與版本資訊、建置、警告掃描、執行 <code>--selftest</code>、產生 <code>SHA256.txt</code>。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">JSON</span>
+              <span class="code-title">build.args.json（以 UTF-8 儲存）</span>
+            </div>
+            <pre><code>{
+  "Entry": "main.py",
+  "Name": "MyPortableTool",
+  "Icon": "assets/logo.png",
+  "Version": "1.0.0",
+  "Company": "Your Company",
+  "ProductName": "我的免安裝工具",
+  "AddData": ["assets;assets"],
+  "HiddenImport": ["pkg.dynamic_module"],
+  "Exclude": ["pytest"],
+  "SelfTest": true,
+  "DpiManifest": true
+}</code></pre>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">一鍵建置並執行自我檢查</span>
+            </div>
+            <pre><code>powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -ArgsFile build.args.json</code></pre>
+          </div>
+
+          <h3>方式 B：標準 PyInstaller CLI 與 .spec</h3>
+          <p>
+            若獨立專案未使用自動化腳本，可先用標準指令產生 <code>.spec</code>，後續統一透過 <code>.spec</code> 建置。務必關閉 UPX，避免防毒誤判或破壞 DLL。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">單檔 GUI 程式打包</span>
+            </div>
+            <pre><code>.\.venv\Scripts\pyinstaller --noconfirm --clean --onefile --windowed --noupx `
+  --name "MyPortableTool" `
+  --icon "assets\icon.ico" `
+  --add-data "assets;assets" `
+  --hidden-import "pkg.dynamic_module" `
+  --exclude-module "pytest" `
+  main.py
+
+# 資料夾版：把 --onefile 改為 --onedir
+# CLI 工具：把 --windowed 改為 --console
+# 後續重建：直接使用 .spec
+.\.venv\Scripts\pyinstaller --noconfirm --clean MyPortableTool.spec</code></pre>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <caption>常用建置參數</caption>
+              <thead>
+                <tr><th>參數</th><th>用途說明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>--onefile</td><td>打包為單一 <code>.exe</code>，適合依賴少的小工具。</td></tr>
+                <tr><td>--onedir</td><td>打包為資料夾版 <code>dist\Name\</code>，啟動快、防毒誤判少。</td></tr>
+                <tr><td>--windowed</td><td>GUI 程式不顯示黑色終端機；CLI 工具請改用 <code>--console</code>。</td></tr>
+                <tr><td>--noupx</td><td>關閉 UPX 壓縮，大幅降低防毒誤判與 DLL 損毀風險。</td></tr>
+                <tr><td>--add-data "src;dst"</td><td>打包外部資料夾或檔案；Windows 用分號分隔來源與目的。</td></tr>
+                <tr><td>--hidden-import</td><td>手動補上靜態分析漏掉的動態匯入模組。</td></tr>
+                <tr><td>--exclude-module</td><td>排除測試套件或未使用的肥大套件，縮小體積。</td></tr>
+                <tr><td>--version-file</td><td>寫入 Windows 檔案內容「詳細資料」的版本與產品資訊。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="rules">
+          <h2>打包避雷九條黃金原則</h2>
+          <ol class="step-list">
+            <li><strong>一定要用乾淨 .venv 建置</strong>避開 Anaconda base 與全域 Python，避免體積暴增與缺 DLL。</li>
+            <li><strong>一律關閉 UPX</strong>壓縮省下的空間有限，卻極易觸發防毒誤判。</li>
+            <li><strong>不寫入 _MEIPASS 或 exe 旁</strong>設定、日誌與輸出資料一律寫入 <code>%LOCALAPPDATA%&lt;AppName&gt;</code>。</li>
+            <li><strong>GUI 必備例外捕捉</strong>windowed 模式看不到 traceback，務必寫入 <code>error.log</code> 並跳出提示。</li>
+            <li><strong>交付檔名使用 ASCII</strong>例如 <code>MyTool.exe</code>，中文顯示名稱放在版本資訊的 ProductName。</li>
+            <li><strong>中文參數不走 PowerShell 命令列</strong>改由 UTF-8 的 <code>build.args.json</code> 讀取，避免版本資訊亂碼。</li>
+            <li><strong>精準補 hiddenimports</strong>不要為了一個缺模組就對全部套件使用 <code>--collect-all</code>。</li>
+            <li><strong>建置即自動跑 --selftest</strong>把「客戶端雙擊閃退」提前到建置階段攔截。</li>
+            <li><strong>務必在乾淨機器驗收</strong>至少用 Windows Sandbox 測過一次，不要只在開發機測完就交付。</li>
+          </ol>
+          <div class="callout callout--story">
+            <div class="callout__label">戰記</div>
+            <p>
+              這九條不是「最佳實踐」清單，而是實際踩過一輪之後留下的止血帶。尤其是第 1、3、4 條，幾乎每一份「交出去才爆」的案例都與它們有關。
+            </p>
+          </div>
+        </section>
+
+        <section id="acceptance">
+          <h2>驗收測試矩陣</h2>
+          <p>每次正式發版前，請依序完成以下檢查，確認無誤再交付。</p>
+          <div class="table-scroll">
+            <table>
+              <caption>交付前驗收標準</caption>
+              <thead>
+                <tr><th>檢查項目</th><th>驗收標準</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>自動化自我檢查</td><td>執行 <code>--selftest</code> 回報 <code>SELFTEST OK</code>（exit code 0），建置日誌無未解釋的缺模組警告。</td></tr>
+                <tr><td>乾淨環境雙擊</td><td>在沒有安裝 Python 的電腦或 Windows Sandbox 中雙擊可正常開啟與操作。</td></tr>
+                <tr><td>中文與空白路徑</td><td>移到 <code>C:\測試 資料夾\</code> 後雙擊，讀取資源與輸出皆正常。</td></tr>
+                <tr><td>圖示與版本資訊</td><td>檔案總管、視窗左上角、工作列三處圖示正確；右鍵「內容 → 詳細資料」中文無亂碼。</td></tr>
+                <tr><td>資料持久化</td><td>設定與輸出正確寫入 <code>%LOCALAPPDATA%&lt;AppName&gt;</code>，重開程式仍可讀取。</td></tr>
+                <tr><td>啟動效能</td><td>單檔版首次啟動約 2–5 秒屬正常；超過 10 秒應改用 <code>--onedir</code>。</td></tr>
+                <tr><td>交付內容完整</td><td>隨附 dist 執行檔（或 zip）、<code>SHA256.txt</code>，以及一頁使用說明。</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist">
+            <div class="checklist__head">
+              <strong>卷一 · 交付前檢分</strong>
+              <button class="btn btn--ghost btn--small" type="button" data-reset-checks>重設勾選</button>
+            </div>
+            <label class="check-item">
+              <input type="checkbox" data-check="selftest">
+              <span class="box" aria-hidden="true"></span>
+              <span>已執行 <code>--selftest</code> 並取得 exit code 0。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="sandbox">
+              <span class="box" aria-hidden="true"></span>
+              <span>已在無 Python 的電腦或 Windows Sandbox 完成雙擊測試。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="unicode-path">
+              <span class="box" aria-hidden="true"></span>
+              <span>已放置於含中文與空白的路徑測試讀取、輸出。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="icons">
+              <span class="box" aria-hidden="true"></span>
+              <span>檔案總管、視窗、工作列三處圖示與版本資訊皆正確。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="persistence">
+              <span class="box" aria-hidden="true"></span>
+              <span>設定與輸出寫入 <code>%LOCALAPPDATA%</code>，重開後仍在。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="startup">
+              <span class="box" aria-hidden="true"></span>
+              <span>啟動時間可接受；過慢已改為資料夾版。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="package">
+              <span class="box" aria-hidden="true"></span>
+              <span>已附上執行檔、<code>SHA256.txt</code> 與一頁使用說明。</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="troubleshoot">
+          <h2>常見錯誤與排解速查</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>打包症狀對照表</caption>
+              <thead>
+                <tr><th>症狀</th><th>常見原因</th><th>解決方式</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>ModuleNotFoundError 只在 exe 發生</td><td>動態匯入或 plugin 掃描未被靜態分析抓到。</td><td>補上 <code>--hidden-import</code>，必要時針對該套件使用 <code>collect_submodules()</code>。</td></tr>
+                <tr><td>延遲載入屬性報錯</td><td>套件以 <code>__getattr__</code> 延遲匯入子模組。</td><td>先在 <code>--selftest</code> 主動觸發該屬性，再補 HiddenImport。</td></tr>
+                <tr><td>找不到圖片／範本／driver</td><td>程式使用相對路徑或 <code>os.getcwd()</code>。</td><td>改用 <code>resource_path()</code>，並確認已透過 <code>--add-data</code> 打包。</td></tr>
+                <tr><td>關閉程式後設定消失</td><td>把設定檔寫進暫存目錄 <code>sys._MEIPASS</code>。</td><td>改寫至 <code>%LOCALAPPDATA%&lt;AppName&gt;</code>。</td></tr>
+                <tr><td>雙擊閃退且無錯誤訊息</td><td>GUI 模式吞掉 traceback。</td><td>加上 <code>sys.excepthook</code> 與 <code>report_callback_exception</code>，記錄到 <code>error.log</code>。</td></tr>
+                <tr><td>執行後不斷開啟分身視窗</td><td>使用 <code>multiprocessing</code> 卻未凍結支援。</td><td>在 <code>if __name__ == "__main__":</code> 第一行呼叫 <code>freeze_support()</code>。</td></tr>
+                <tr><td>防毒誤報木馬</td><td>PyInstaller bootloader ＋ UPX ＋ 未簽章。</td><td>關閉 UPX、更新 PyInstaller、改用 <code>--onedir</code> 或進行程式碼簽章。</td></tr>
+                <tr><td>執行檔超過 200 MB</td><td>在 Anaconda 環境建置或未排除無關套件。</td><td>改用乾淨 <code>.venv</code>，並以 <code>--exclude-module</code> 排除無用套件。</td></tr>
+                <tr><td>版本資訊中文變亂碼</td><td>PowerShell 5.1 命令列使用非 UTF-8 代碼頁。</td><td>將參數寫進 UTF-8 的 <code>build.args.json</code>，搭配 <code>-ArgsFile</code> 讀取。</td></tr>
+                <tr><td>高解析度螢幕畫面模糊</td><td>未宣告 DPI awareness。</td><td>呼叫 <code>SetProcessDpiAwareness(1)</code> 或於建置時啟用 DPI manifest。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a href="index.html">
+          <small>PREV</small>
+          <strong>← 首頁 學習總覽</strong>
+        </a>
+        <a class="next" href="gui.html">
+          <small>NEXT</small>
+          <strong>卷二 選將 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 卷一</span>
+        <span>出處：<code>docs/Python免安裝程式製作指南_PyInstaller.docx</code></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

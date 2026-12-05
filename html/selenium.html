@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卷三 出兵：Selenium 打包｜Python 免安裝工具 戰記</title>
+  <meta name="description" content="Python + Selenium 瀏覽器自動化工具的 PyInstaller 打包：延遲匯入、ChromeDriver 策略、隱藏黑窗、下載路徑、selftest 與實務驗收。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="selenium">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">卷三</p>
+        <h2 class="sidebar-title">出兵</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>本卷目標</strong>
+          讓 Selenium 工具在別人的電腦上啟動瀏覽器、完成流程、下載檔案，且不閃黑窗、不殘留行程。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <nav class="breadcrumb" aria-label="麵包屑">
+        <a href="index.html">首頁</a><span>卷三 出兵</span>
+      </nav>
+
+      <header class="page-hero" data-kanji="兵">
+        <p class="eyebrow">卷之三 · 出兵</p>
+        <h1>Selenium 打包<small>延遲匯入、Driver 管理、隱藏黑窗與 --selftest 實戰</small></h1>
+        <p class="lead">
+          Selenium 專案是 PyInstaller 最常「本機正常、交給別人一開就爆」的類型。這卷針對報表自動下載、表單填報、資料擷取等 Windows 桌面自動化工具，整理從環境、Driver、延遲匯入到驗收的完整作法。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">Selenium 4.20+</span>
+          <span class="chip">Chrome / Edge</span>
+          <span class="chip">含離線 Driver 策略</span>
+        </div>
+      </header>
+
+      <article class="content">
+        <section id="traps">
+          <h2>四大常見地雷</h2>
+          <div class="card-grid card-grid--two">
+            <div class="info-card">
+              <span class="info-card__tag">地雷 01</span>
+              <h4>延遲匯入</h4>
+              <p>Selenium 在 <code>__getattr__</code> 才動態載入子模組，PyInstaller 靜態分析看不到 <code>webdriver.ChromeOptions</code>，打包後缺模組閃退。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">地雷 02</span>
+              <h4>Driver 版本不符</h4>
+              <p>Chrome 自動更新後，內附的 <code>chromedriver.exe</code> 版本過舊，直接拋出 <code>SessionNotCreatedException</code>。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">地雷 03</span>
+              <h4>黑色 cmd 視窗</h4>
+              <p>GUI 模式啟動 driver 時，Windows 子行程會彈出黑色命令提示字元，看起來像中毒。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">地雷 04</span>
+              <h4>離線無法下載 Driver</h4>
+              <p>內網或離線機器無法執行 Selenium Manager 自動下載，首次啟動就逾時。</p>
+            </div>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              這四個問題往往同時出現：先用 <code>--selftest</code> 攔截缺模組，再依目標機網路條件決定 Driver 策略，最後才調 GUI 體驗。順序反了會白忙一場。
+            </p>
+          </div>
+        </section>
+
+        <section id="driver">
+          <h2>環境建置與 Driver 策略</h2>
+          <p>
+            務必使用官方 Python 3.11 或 3.12 建立獨立 <code>.venv</code>，並安裝 Selenium 4.20 以上（內建 Selenium Manager）與 PyInstaller 6.10 以上。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">建立乾淨 Selenium 建置環境</span>
+            </div>
+            <pre><code>py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install --upgrade pip
+.\.venv\Scripts\python -m pip install "selenium&gt;=4.20" "pyinstaller&gt;=6.10"
+
+# 若專案有其他依賴（openpyxl、requests…）
+.\.venv\Scripts\python -m pip install -r requirements.txt</code></pre>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <caption>依目標機網路條件選擇 Driver 策略</caption>
+              <thead>
+                <tr><th>目標機情境</th><th>建議做法</th><th>優缺點與注意事項</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>可上網（首選）</td>
+                  <td>不內附 <code>chromedriver.exe</code>，交給 Selenium Manager 自動配對並下載。</td>
+                  <td>Chrome 更新後免重包 exe；首次啟動需連網數秒，快取位於 <code>%USERPROFILE%\.cache\selenium</code>。</td>
+                </tr>
+                <tr>
+                  <td>完全離線／內網</td>
+                  <td>將對應版本 <code>chromedriver.exe</code> 放進 <code>drivers/</code>，以 <code>--add-data</code> 打包，並用 <code>Service(executable_path=...)</code> 指定。</td>
+                  <td>不需網路即可啟動；但目標機 Chrome 大版本升級時可能 SessionNotCreated，程式須明確提示。</td>
+                </tr>
+                <tr>
+                  <td>未安裝 Chrome</td>
+                  <td>改用 Windows 內建的 Microsoft Edge（<code>webdriver.Edge</code>），或交付文件標示須先安裝 Chrome。</td>
+                  <td>不建議把整套瀏覽器包進 exe（超過 300 MB 且更新困難）。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              若不內附 driver 且只搭配 tkinter／requests，可打包為 <code>--onefile</code>；若內附 <code>chromedriver.exe</code>（約 15 MB+）或搭配 pandas／PyQt，建議改用 <code>--onedir</code>，加快啟動並降低防毒誤判。
+            </p>
+          </div>
+        </section>
+
+        <section id="lazy-import">
+          <h2>核心陷阱：延遲匯入與 HiddenImport</h2>
+          <p>
+            PyInstaller 只做靜態語法分析，能看到頂層的 <code>import</code>，但 Selenium 為了加快匯入速度，在 <code>__getattr__</code> 中才動態載入子模組。下面這段在開發機完全正常，打包成 exe 後卻會直接報錯：
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">打包後常見 ModuleNotFoundError</span>
+            </div>
+            <pre><code>from selenium import webdriver   # PyInstaller 只看得到這一行
+
+webdriver.ChromeOptions()        # 到這裡才載入 selenium.webdriver.chrome.options → exe 閃退
+webdriver.Chrome(...)            # 到這裡才載入 selenium.webdriver.chrome.webdriver</code></pre>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <caption>必須補齊的 HiddenImport 清單</caption>
+              <thead>
+                <tr><th>目標瀏覽器</th><th>建議補上的模組</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Chrome（最常用）</td>
+                  <td><code>selenium.webdriver.chrome.options</code><br><code>selenium.webdriver.chrome.webdriver</code><br><code>selenium.webdriver.chrome.service</code></td>
+                </tr>
+                <tr>
+                  <td>Microsoft Edge</td>
+                  <td><code>selenium.webdriver.edge.options</code><br><code>selenium.webdriver.edge.webdriver</code><br><code>selenium.webdriver.edge.service</code></td>
+                </tr>
+                <tr>
+                  <td>常用定位與等待</td>
+                  <td><code>selenium.webdriver.common.by</code><br><code>selenium.webdriver.support.ui</code><br><code>selenium.webdriver.support.expected_conditions</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              避免濫用 <code>--collect-all selenium</code>：它會把 Firefox、Safari、遠端測試等無用檔案全部包進去。優先透過 <code>--selftest</code> 驗證實際缺漏，再精準填入 HiddenImport。
+            </p>
+          </div>
+        </section>
+
+        <section id="factory">
+          <h2>Driver 啟動標準模組</h2>
+          <p>
+            將 Selenium 整合進 Windows GUI 時，有四個細節必須在程式碼內處理：隱藏 chromedriver 黑窗、區分線上／離線 driver、把下載路徑指到可寫資料夾、捕捉版本不符例外。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">browser_factory.py</span>
+            </div>
+            <pre><code>import os
+import subprocess
+import sys
+from pathlib import Path
+
+from selenium import webdriver
+from selenium.common.exceptions import (
+    SessionNotCreatedException,
+    WebDriverException,
+)
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
+
+APP_NAME = "MySeleniumTool"
+
+
+def resource_path(*parts: str) -&gt; Path:
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base.joinpath(*parts)
+
+
+def user_data_dir() -&gt; Path:
+    base = Path(
+        os.environ.get("LOCALAPPDATA")
+        or Path.home() / "AppData" / "Local"
+    )
+    path = base / APP_NAME
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def create_chrome_driver(
+    headless: bool = False,
+    detach: bool = False,
+) -&gt; webdriver.Chrome:
+    download_dir = user_data_dir() / "downloads"
+    download_dir.mkdir(parents=True, exist_ok=True)
+
+    options = Options()
+    if headless:
+        options.add_argument("--headless=new")
+    if detach:
+        options.add_experimental_option("detach", True)
+
+    options.add_experimental_option("prefs", {
+        "download.default_directory": str(download_dir),
+        "download.prompt_for_download": False,
+        "safebrowsing.enabled": True,
+    })
+
+    # 有內附離線 driver 就用，否則交給 Selenium Manager
+    bundled_driver = resource_path("drivers", "chromedriver.exe")
+    if bundled_driver.exists():
+        service = Service(executable_path=str(bundled_driver))
+    else:
+        service = Service()
+
+    # 關鍵：GUI（console=False）模式下隱藏黑窗
+    if sys.platform == "win32":
+        service.creation_flags = subprocess.CREATE_NO_WINDOW
+
+    try:
+        return webdriver.Chrome(service=service, options=options)
+    except SessionNotCreatedException as exc:
+        raise RuntimeError(
+            "Chrome 與 ChromeDriver 版本不相容！"
+            "請更新本機 Chrome 或聯繫維護人員更新 driver。\n"
+            f"詳細訊息：{exc}"
+        ) from exc
+    except WebDriverException as exc:
+        raise RuntimeError(
+            "無法啟動 Chrome，請確認本機已安裝 Chrome，"
+            "且首次執行時網路可連線。\n"
+            f"詳細訊息：{exc}"
+        ) from exc</code></pre>
+          </div>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              除非刻意設定 <code>detach=True</code> 讓使用者接手操作，否則務必用 <code>try...finally</code> 呼叫 <code>driver.quit()</code>，避免程式結束後背景殘留大量 <code>chromedriver.exe</code>。
+            </p>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              切勿將帳密或憑證寫死在程式碼或打包進 exe，任何人都可解包取得。應由使用者登入介面輸入，或保存於 Windows 認證管理員。
+            </p>
+          </div>
+        </section>
+
+        <section id="hide-window">
+          <h2>隱藏黑窗與下載路徑</h2>
+          <p>
+            黑色命令列視窗來自 Windows 子行程預設開啟主控台。解法是在 <code>Service</code> 上設定 <code>creation_flags = subprocess.CREATE_NO_WINDOW</code>（Windows 專用）。下載路徑則必須明確指到 <code>%LOCALAPPDATA%</code>，不能依賴 Chrome 預設的下載資料夾。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">下載相關的 Chrome prefs</span>
+            </div>
+            <pre><code>download_dir = user_data_dir() / "downloads"
+download_dir.mkdir(parents=True, exist_ok=True)
+
+options.add_experimental_option("prefs", {
+    "download.default_directory": str(download_dir),
+    "download.prompt_for_download": False,
+    "safebrowsing.enabled": True,
+})</code></pre>
+          </div>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              <code>--user-data-dir</code> 不要指向使用者平常的 Chrome 資料夾，否則對方開著 Chrome 時會報 <code>user data directory is already in use</code>。請在 <code>%LOCALAPPDATA%&lt;AppName&gt;\chrome_profile</code> 建立工具專屬的獨立 Profile。
+            </p>
+          </div>
+        </section>
+
+        <section id="selftest">
+          <h2>Selenium 專屬 --selftest</h2>
+          <p>
+            建置成功不等於可以執行。在建立 GUI 之前加入不需網路、不需開啟瀏覽器的 <code>--selftest</code>，主動觸發 Selenium 的延遲匯入並檢查資源與寫入權限。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">main.py：Selenium 自我檢查模式</span>
+            </div>
+            <pre><code>import sys
+import tempfile
+import traceback
+from pathlib import Path
+
+
+def check_selenium_lazy_imports() -&gt; list[str]:
+    """主動存取會觸發 lazy import 的屬性，確認沒有漏包。"""
+    failures = []
+    try:
+        from selenium import webdriver
+        from selenium.webdriver.common.by import By
+        from selenium.webdriver.support.ui import WebDriverWait
+        from selenium.webdriver.support import expected_conditions as EC
+
+        webdriver.ChromeOptions()  # 觸發 chrome.options
+        _ = (webdriver.Chrome, By.CSS_SELECTOR, WebDriverWait, EC)
+    except Exception as exc:
+        failures.append(
+            f"selenium_lazy_import: {type(exc).__name__}: {exc}"
+        )
+    return failures
+
+
+def run_selftest() -&gt; int:
+    args = sys.argv
+    if "--selftest" in args and args.index("--selftest") + 1 &lt; len(args):
+        out = Path(args[args.index("--selftest") + 1])
+    else:
+        out = Path(tempfile.gettempdir()) / "selftest.txt"
+
+    failures = check_selenium_lazy_imports()
+
+    # 離線模式可一併驗證內附 driver
+    # driver = Path(getattr(sys, "_MEIPASS", ".")) / "drivers" / "chromedriver.exe"
+    # if not driver.exists():
+    #     failures.append("chromedriver.exe missing")
+
+    # 驗證 %LOCALAPPDATA% 可寫
+    data_dir = Path.home() / "AppData" / "Local" / "MySeleniumTool"
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        probe = data_dir / ".write-test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+    except Exception as exc:
+        failures.append(f"data_dir: {exc}")
+
+    lines = [
+        "SELFTEST OK" if not failures else "SELFTEST FAILED",
+        f"frozen={getattr(sys, 'frozen', False)}",
+        f"python={sys.version.split()[0]}",
+        f"exe={sys.executable}",
+    ]
+    if failures:
+        lines.append("failures=" + "; ".join(failures))
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines), encoding="utf-8")
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        try:
+            sys.exit(run_selftest())
+        except Exception:
+            crash = Path(tempfile.gettempdir()) / "selftest-crash.txt"
+            crash.write_text(traceback.format_exc(), encoding="utf-8")
+            sys.exit(2)
+
+    # 正常啟動 GUI / 自動化流程...</code></pre>
+          </div>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              反向驗證技巧：不確定某個子模組是否真的被檢查到時，故意先移除該項 HiddenImport 建置一次；只有當 selftest 成功攔截，才代表防線真的有效。
+            </p>
+          </div>
+        </section>
+
+        <section id="build">
+          <h2>打包建置設定</h2>
+          <h3>build.args.json ＋ build.ps1（推薦）</h3>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">JSON</span>
+              <span class="code-title">離線內附 driver 時加入 drivers 與 OneDir</span>
+            </div>
+            <pre><code>{
+  "Entry": "main.py",
+  "Name": "MySeleniumTool",
+  "Icon": "assets/logo.png",
+  "Version": "1.0.0",
+  "Company": "Your Company",
+  "ProductName": "Selenium 自動化報表工具",
+  "AddData": ["assets;assets"],
+  "HiddenImport": [
+    "selenium.webdriver.chrome.options",
+    "selenium.webdriver.chrome.webdriver",
+    "selenium.webdriver.chrome.service"
+  ],
+  "Exclude": ["pytest", "numpy", "pandas"],
+  "SelfTest": true,
+  "OneDir": true
+}</code></pre>
+          </div>
+          <p class="aside-note">
+            若採離線模式，請在 <code>AddData</code> 加入 <code>"drivers;drivers"</code>，並確認 <code>OneDir</code> 為 <code>true</code>。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">一鍵建置並自動執行自我檢查</span>
+            </div>
+            <pre><code>powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -ArgsFile build.args.json</code></pre>
+          </div>
+
+          <h3>標準 PyInstaller CLI</h3>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">線上模式與離線模式</span>
+            </div>
+            <pre><code># 線上模式：交給 Selenium Manager 自動下載 driver
+.\.venv\Scripts\pyinstaller --noconfirm --clean --onefile --windowed --noupx `
+  --name "MySeleniumTool" `
+  --icon "assets\icon.ico" `
+  --add-data "assets;assets" `
+  --hidden-import "selenium.webdriver.chrome.options" `
+  --hidden-import "selenium.webdriver.chrome.webdriver" `
+  --hidden-import "selenium.webdriver.chrome.service" `
+  main.py
+
+# 離線模式：改用 --onedir 並一併打包 drivers 資料夾
+.\.venv\Scripts\pyinstaller --noconfirm --clean --onedir --windowed --noupx `
+  --name "MySeleniumTool" `
+  --icon "assets\icon.ico" `
+  --add-data "assets;assets" `
+  --add-data "drivers;drivers" `
+  --hidden-import "selenium.webdriver.chrome.options" `
+  --hidden-import "selenium.webdriver.chrome.webdriver" `
+  --hidden-import "selenium.webdriver.chrome.service" `
+  main.py</code></pre>
+          </div>
+        </section>
+
+        <section id="acceptance">
+          <h2>驗收清單與交付說明</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>Selenium 專案驗收標準</caption>
+              <thead>
+                <tr><th>驗收項目</th><th>檢查標準</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>建置自我檢查</td><td>執行 <code>dist\MySeleniumTool.exe --selftest build\selftest.txt</code>，回報 <code>SELFTEST OK</code> 且 exit code 0。</td></tr>
+                <tr><td>乾淨機實測</td><td>於無 Python 的電腦或 Windows Sandbox 雙擊，能開啟瀏覽器並完成一次完整流程。</td></tr>
+                <tr><td>中文與空白路徑</td><td>放到 <code>C:\測試 資料夾\</code> 執行，driver 啟動、圖示讀取與下載皆正常。</td></tr>
+                <tr><td>無黑窗閃現</td><td>GUI 執行自動化時，不會跳出黑色 <code>chromedriver.exe</code> 視窗。</td></tr>
+                <tr><td>無殘留行程</td><td>任務結束或關閉視窗後，工作管理員沒有殘留背景 <code>chromedriver.exe</code>。</td></tr>
+                <tr><td>異常友善提示</td><td>斷網（首次執行）或版本不符時，有清楚錯誤對話框並寫入 <code>error.log</code>，而非靜默閃退。</td></tr>
+                <tr><td>交付說明文件</td><td>註明需本機已安裝 Chrome／Edge、首次執行是否需連網、下載存放路徑、完整移除方式。</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist">
+            <div class="checklist__head">
+              <strong>卷三 · 交付前檢分</strong>
+              <button class="btn btn--ghost btn--small" type="button" data-reset-checks>重設勾選</button>
+            </div>
+            <label class="check-item">
+              <input type="checkbox" data-check="hidden-import">
+              <span class="box" aria-hidden="true"></span>
+              <span>已補齊 Chrome／Edge 的 options、webdriver、service HiddenImport。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="driver-strategy">
+              <span class="box" aria-hidden="true"></span>
+              <span>已依目標機網路條件選定線上 Selenium Manager 或離線內附 driver。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="no-window">
+              <span class="box" aria-hidden="true"></span>
+              <span>已設定 <code>CREATE_NO_WINDOW</code>，實測無黑窗閃現。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="download-dir">
+              <span class="box" aria-hidden="true"></span>
+              <span>下載路徑指向 <code>%LOCALAPPDATA%</code>，且能正確等待下載完成。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="quit">
+              <span class="box" aria-hidden="true"></span>
+              <span>已用 <code>try...finally</code> 確保 <code>driver.quit()</code>，無殘留行程。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="offline">
+              <span class="box" aria-hidden="true"></span>
+              <span>已測試離線或斷網情境，並有清楚的中文錯誤提示。</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="practical">
+          <h2>七項實務進階注意事項</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>交付給同事或客戶前最容易忽略的細節</caption>
+              <thead>
+                <tr><th>注意項目</th><th>常見問題</th><th>建議做法</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GUI 畫面卡死</td>
+                  <td>在主執行緒直接跑 Selenium，視窗變成「沒有回應」。</td>
+                  <td>將流程放入 <code>threading.Thread</code>，再以 <code>root.after()</code> 或 Qt Signal 更新進度。</td>
+                </tr>
+                <tr>
+                  <td>重複開啟衝突</td>
+                  <td>onefile 啟動需 2–5 秒，使用者連點開出多個視窗互搶檔案。</td>
+                  <td>用 Windows Mutex 或 lock file 做單實例鎖定，偵測到已在執行時提示並退出。</td>
+                </tr>
+                <tr>
+                  <td>Chrome Profile 鎖定</td>
+                  <td>掛載 <code>--user-data-dir</code> 指向日常 Chrome，對方開著就報錯。</td>
+                  <td>在 <code>%LOCALAPPDATA%&lt;AppName&gt;\chrome_profile</code> 建立專屬 Profile。</td>
+                </tr>
+                <tr>
+                  <td>檔案尚未下載完成</td>
+                  <td>點下載後立刻讀檔，只看到 <code>.crdownload</code> 或損毀檔案。</td>
+                  <td>輪詢資料夾，確認無 <code>.crdownload</code>／<code>.tmp</code> 且目標檔出現後再繼續。</td>
+                </tr>
+                <tr>
+                  <td>解析度與 DPI 差異</td>
+                  <td>Headless 預設 800×600，或 125%／150% 縮放讓按鈕藏進選單。</td>
+                  <td>固定 <code>--window-size=1920,1080</code> 或 <code>maximize_window()</code>，並用顯式等待。</td>
+                </tr>
+                <tr>
+                  <td>企業 Proxy 與 SSL</td>
+                  <td>Proxy 或自簽憑證讓 Selenium Manager 無法下載 driver。</td>
+                  <td>支援 <code>SE_PROXY</code> 環境變數，或改用離線內附 driver。</td>
+                </tr>
+                <tr>
+                  <td>SmartScreen 與防毒</td>
+                  <td>未簽章 exe 首次執行跳藍色警告，或被防毒隔離 driver。</td>
+                  <td>交付 <code>SHA256.txt</code> 供 IT 加白名單，說明書寫明「其他資訊 → 仍要執行」。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>安全等待下載完成</h3>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">避免讀到 .crdownload 暫存檔</span>
+            </div>
+            <pre><code>import time
+from pathlib import Path
+
+
+def wait_for_download(download_dir: Path, timeout_sec: int = 60) -&gt; Path:
+    """等待資料夾內出現完成檔（排除 .crdownload 與 .tmp）。"""
+    deadline = time.time() + timeout_sec
+    while time.time() &lt; deadline:
+        files = [p for p in download_dir.iterdir() if p.is_file()]
+        in_progress = [
+            p for p in files
+            if p.suffix.lower() in (".crdownload", ".tmp")
+        ]
+        completed = [
+            p for p in files
+            if p.suffix.lower() not in (".crdownload", ".tmp")
+        ]
+        if completed and not in_progress:
+            return max(completed, key=lambda p: p.stat().st_mtime)
+        time.sleep(0.5)
+    raise TimeoutError(f"下載逾時（超過 {timeout_sec} 秒）")</code></pre>
+          </div>
+        </section>
+
+        <section id="troubleshoot">
+          <h2>常見錯誤速查</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>Selenium 打包症狀對照表</caption>
+              <thead>
+                <tr><th>錯誤症狀</th><th>原因分析</th><th>解決方式</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>No module named 'selenium.webdriver.chrome.options'</td>
+                  <td>延遲匯入被靜態分析漏掉。</td>
+                  <td>HiddenImport 補齊 options／webdriver／service，並用 selftest 驗證。</td>
+                </tr>
+                <tr>
+                  <td>SessionNotCreatedException：ChromeDriver only supports Chrome version N</td>
+                  <td>Chrome 自動升級，內附 driver 過舊。</td>
+                  <td>有網路改用 Selenium Manager；離線則更新 driver 並捕捉例外提示。</td>
+                </tr>
+                <tr>
+                  <td>GUI 執行時彈出黑色 cmd 視窗</td>
+                  <td>Windows 子行程預設開啟主控台。</td>
+                  <td>設定 <code>service.creation_flags = subprocess.CREATE_NO_WINDOW</code>。</td>
+                </tr>
+                <tr>
+                  <td>找不到 selenium-manager.exe 或無法下載 driver</td>
+                  <td>binary 未完整打包，或被防毒／防火牆攔截。</td>
+                  <td>升級 PyInstaller 6.10+、改用 onedir、確認內網下載權限，或改離線 driver。</td>
+                </tr>
+                <tr>
+                  <td>內網／離線機器啟動逾時</td>
+                  <td>Selenium Manager 嘗試連網失敗。</td>
+                  <td>改用離線 driver，或預先將快取放到 <code>%USERPROFILE%\.cache\selenium</code>。</td>
+                </tr>
+                <tr>
+                  <td>下載的報表找不到或 PermissionError</td>
+                  <td>下載路徑指向 Program Files、_MEIPASS 或其他唯讀位置。</td>
+                  <td>以 Chrome prefs 將 <code>download.default_directory</code> 設到 <code>%LOCALAPPDATA%</code>。</td>
+                </tr>
+                <tr>
+                  <td>關閉後殘留多個 chromedriver.exe</td>
+                  <td>例外或直接關窗時未呼叫 <code>driver.quit()</code>。</td>
+                  <td>用 <code>try...finally</code> 確保結束，並在 <code>WM_DELETE_WINDOW</code> 清理。</td>
+                </tr>
+                <tr>
+                  <td>防毒攔截或啟動超過 10 秒</td>
+                  <td>onefile ＋ 大檔 ＋ UPX 造成反覆解壓與掃描。</td>
+                  <td>關閉 UPX、改用 onedir，並加上圖示與版本資訊。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a href="gui.html">
+          <small>PREV</small>
+          <strong>← 卷二 選將</strong>
+        </a>
+        <a class="next" href="office.html">
+          <small>NEXT</small>
+          <strong>卷四 治國 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 卷三</span>
+        <span>出處：<code>docs/Selenium免安裝程式打包指南_PyInstaller.docx</code></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

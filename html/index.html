@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python 免安裝工具 戰記｜教學卷</title>
+  <meta name="description" content="把 Python 桌面工具打包成 Windows 免安裝執行檔的完整教學：PyInstaller、GUI 選型、Selenium、辦公文件與資料庫、Windows 桌面整合與驗收。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="index">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">導讀</p>
+        <h2 class="sidebar-title">學習總覽</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>從哪裡開始？</strong>
+          第一次接觸打包，請直接從卷一開始；已有打包經驗，可先看卷二選框架，再跳到對應領域。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <section class="home-hero" aria-labelledby="home-title">
+        <svg class="home-hero__crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <div class="home-hero__flag" aria-hidden="true">免安裝</div>
+        <p class="eyebrow">Python × PyInstaller</p>
+        <h1 id="home-title">免安裝工具<br><em>戰記</em></h1>
+        <p class="home-hero__lead">
+          從一個只有你自己電腦跑得動的 <code>.py</code>，到同事雙擊就能用的 <code>.exe</code>。
+          這份手冊把環境、路徑、GUI、Selenium、辦公文件、資料庫與 Windows 整合，整理成一場有章法的攻城戰。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">五份實戰指南彙整</span>
+          <span class="chip">Windows 10 / 11</span>
+          <span class="chip">Python 3.11 / 3.12</span>
+          <span class="chip">全程離線可讀</span>
+        </div>
+        <div class="home-hero__actions">
+          <a class="btn" href="basics.html">從卷一開始</a>
+          <a class="btn btn--ghost" href="roadmap.html">先看學習地圖</a>
+        </div>
+        <div class="home-hero__seal" aria-hidden="true">檢分<br>合格</div>
+        <svg class="home-hero__castle" viewBox="0 0 320 200" aria-hidden="true">
+          <g fill="currentColor">
+            <rect x="196" y="92" width="54" height="86"></rect>
+            <path d="M184 96l39-24 39 24z"></path>
+            <rect x="168" y="126" width="110" height="52"></rect>
+            <path d="M154 130l69-30 69 30z"></path>
+            <rect x="138" y="158" width="170" height="24"></rect>
+            <path d="M120 162l103-34 103 34z"></path>
+            <rect x="52" y="132" width="12" height="46"></rect>
+            <path d="M42 134l16-14 16 14z"></path>
+            <rect x="270" y="140" width="10" height="38"></rect>
+            <path d="M262 142l13-12 13 12z"></path>
+            <rect x="0" y="180" width="320" height="20"></rect>
+          </g>
+          <g fill="var(--paper)">
+            <rect x="214" y="110" width="8" height="12"></rect>
+            <rect x="232" y="110" width="8" height="12"></rect>
+            <rect x="196" y="146" width="7" height="10"></rect>
+            <rect x="242" y="146" width="7" height="10"></rect>
+          </g>
+        </svg>
+      </section>
+
+      <article class="content">
+        <section id="route">
+          <h2>學習路線：從備戰到檢分</h2>
+          <p>
+            這不是一份「PyInstaller 參數大全」，而是一條依照實務順序安排的學習路線。每一個階段都對應一個實際會遇到的問題，完成後你應該能獨立把工具交到沒有 Python 的電腦上。
+          </p>
+          <div class="flow" aria-label="六階段學習路線">
+            <div class="flow__step"><b>備戰</b><small>乾淨環境與盤點</small></div>
+            <div class="flow__step"><b>選將</b><small>挑對 GUI 框架</small></div>
+            <div class="flow__step"><b>出兵</b><small>Selenium 自動化</small></div>
+            <div class="flow__step"><b>治國</b><small>辦公與資料庫</small></div>
+            <div class="flow__step"><b>築城</b><small>桌面整合體驗</small></div>
+            <div class="flow__step"><b>檢分</b><small>驗收與交付</small></div>
+          </div>
+          <div class="callout callout--story">
+            <div class="callout__label">戰記</div>
+            <p>
+              多數「本機正常、交出去就爆」的災難，都不是 PyInstaller 不會用，而是<b>環境不乾淨</b>、<b>路徑寫死</b>、<b>延遲匯入沒補</b>、<b>目標機缺驅動</b>這四件事。這份手冊會逐卷拆解。
+            </p>
+          </div>
+        </section>
+
+        <section id="volumes">
+          <h2>五卷入口</h2>
+          <p>依照你手上的工具類型選一卷切入；不確定就先讀卷一，那是所有後續章節的共同地基。</p>
+          <div class="volume-grid">
+            <a class="volume-card" href="basics.html">
+              <span class="volume-card__num" aria-hidden="true">一</span>
+              <span class="volume-card__kicker">VOLUME 01</span>
+              <h3>打包基礎</h3>
+              <p class="volume-card__sub">環境・路徑・圖示・建置</p>
+              <p>乾淨 venv、onefile 與 onedir 選型、<code>resource_path()</code>、圖示三處、<code>--selftest</code> 與九條黃金原則。</p>
+              <span class="volume-card__foot"><span>約 25 分鐘</span><b>進入卷一 →</b></span>
+            </a>
+
+            <a class="volume-card" href="gui.html">
+              <span class="volume-card__num" aria-hidden="true">二</span>
+              <span class="volume-card__kicker">VOLUME 02</span>
+              <h3>選將</h3>
+              <p class="volume-card__sub">GUI 框架選型</p>
+              <p>CustomTkinter、ttkbootstrap、PySide6、pywebview、Flet 的比較、範例與打包重點，附情境決策表。</p>
+              <span class="volume-card__foot"><span>約 20 分鐘</span><b>進入卷二 →</b></span>
+            </a>
+
+            <a class="volume-card" href="selenium.html">
+              <span class="volume-card__num" aria-hidden="true">三</span>
+              <span class="volume-card__kicker">VOLUME 03</span>
+              <h3>出兵</h3>
+              <p class="volume-card__sub">Selenium 自動化</p>
+              <p>延遲匯入與 HiddenImport、三種 Driver 策略、隱藏黑窗、下載路徑、專屬 selftest 與七項實務細節。</p>
+              <span class="volume-card__foot"><span>約 30 分鐘</span><b>進入卷三 →</b></span>
+            </a>
+
+            <a class="volume-card" href="office.html">
+              <span class="volume-card__num" aria-hidden="true">四</span>
+              <span class="volume-card__kicker">VOLUME 04</span>
+              <h3>治國</h3>
+              <p class="volume-card__sub">辦公文件與資料庫</p>
+              <p>Excel、PDF、Word 套件選型與瘦身，Access ODBC 32/64 位元排雷，以及 Office COM 防殘留。</p>
+              <span class="volume-card__foot"><span>約 35 分鐘</span><b>進入卷四 →</b></span>
+            </a>
+
+            <a class="volume-card" href="desktop.html">
+              <span class="volume-card__num" aria-hidden="true">五</span>
+              <span class="volume-card__kicker">VOLUME 05</span>
+              <h3>築城</h3>
+              <p class="volume-card__sub">Windows 桌面整合</p>
+              <p>單一實例 Mutex、檔案拖放、右鍵傳送到、系統匣、Toast 通知、高 DPI 與雙螢幕防呆。</p>
+              <span class="volume-card__foot"><span>約 25 分鐘</span><b>進入卷五 →</b></span>
+            </a>
+
+            <a class="volume-card" href="roadmap.html">
+              <span class="volume-card__num" aria-hidden="true">六</span>
+              <span class="volume-card__kicker">VOLUME 06</span>
+              <h3>遠征</h3>
+              <p class="volume-card__sub">後續學習地圖</p>
+              <p>非同步架構、設定與帳密保存、logging、Playwright、CI/CD、Nuitka 與 Inno Setup。</p>
+              <span class="volume-card__foot"><span>約 15 分鐘</span><b>進入卷六 →</b></span>
+            </a>
+          </div>
+        </section>
+
+        <section id="audience">
+          <h2>這份手冊適合誰</h2>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">適合</span>
+              <h3>想把工具交給別人用</h3>
+              <p>你已經能用 Python 寫出轉檔、爬蟲、報表或資料整理工具，下一步是讓沒有 Python 的同事雙擊就能執行。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">適合</span>
+              <h3>踩過打包的坑</h3>
+              <p>遇過 exe 閃退、找不到模組、設定重開就消失、Access 驅動 IM002，或背景殘留 EXCEL.EXE。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">不適合</span>
+              <h3>需要系統服務或驅動</h3>
+              <p>要安裝 Windows 服務、寫入註冊表或驅動程式時，請改用 Inno Setup、MSIX 等安裝包方案。</p>
+            </div>
+          </div>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              先決條件：能在命令列建立 venv、看得懂 <code>pip install</code> 與基本 Python 語法。其餘的 PyInstaller、Selenium、pyodbc、COM 細節，手冊都會從頭說明。
+            </p>
+          </div>
+        </section>
+
+        <section id="quickstart">
+          <h2>快速開始：三個步驟</h2>
+          <p>如果你已經有一個想打包的 <code>main.py</code>，先照這三步走一遍，再回頭讀各卷的細節。</p>
+          <ol class="step-list">
+            <li>
+              <strong>建立乾淨的虛擬環境</strong>
+              使用官方 python.org 安裝的 Python 3.11 或 3.12，不要用 Anaconda base。這一步決定執行檔會不會從 20 MB 膨脹成 300 MB。
+            </li>
+            <li>
+              <strong>改好資源路徑與例外捕捉</strong>
+              唯讀資源走 <code>resource_path()</code>，可寫資料走 <code>user_data_dir()</code>；GUI 程式一定要把 traceback 寫進 <code>error.log</code>。
+            </li>
+            <li>
+              <strong>建置後立刻跑 <code>--selftest</code></strong>
+              把「同事雙擊閃退」提前到建置階段攔截，回傳 exit code 0 才進入驗收。
+            </li>
+          </ol>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">建立乾淨建置環境</span>
+            </div>
+            <pre><code>py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install --upgrade pip
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m pip install "pyinstaller&gt;=6.10"
+
+# 建置後執行自我檢查（依你的參數檔調整）
+powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -ArgsFile build.args.json</code></pre>
+          </div>
+        </section>
+
+        <section id="how-to-read">
+          <h2>如何使用這份手冊</h2>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">搜尋</span>
+              <h3>按 <kbd>/</kbd> 找任何關鍵字</h3>
+              <p>可搜尋章節、套件名稱與錯誤訊息。按 <kbd>Ctrl</kbd>＋<kbd>K</kbd> 也能開啟搜尋面板。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">主題</span>
+              <h3>和紙與夜襲</h3>
+              <p>右上角可切換亮色「和紙」與深色「夜襲」，選擇會保存在瀏覽器本機。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">檢分</span>
+              <h3>勾選會自動保存</h3>
+              <p>各卷與附錄的檢查清單可實際勾選，關閉頁面再回來仍會保留進度。</p>
+            </div>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              本手冊以 Windows 10／11 x64 為基準。PyInstaller 不支援跨平台交叉編譯，Windows 的 <code>.exe</code> 必須在 Windows 上建置。
+            </p>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a class="next" href="basics.html" style="grid-column: 1 / -1;">
+          <small>NEXT</small>
+          <strong>卷一 打包基礎 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 教學卷</span>
+        <span>依 <code>docs/</code> 五份指南與 <code>topic.md</code> 彙整 · <span data-year></span></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

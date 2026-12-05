@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卷二 選將：GUI 框架選型｜Python 免安裝工具 戰記</title>
+  <meta name="description" content="tkinter 以外五大 Python GUI 框架比較：CustomTkinter、ttkbootstrap、PySide6、pywebview、Flet 的選型、範例與 PyInstaller 打包重點。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="gui">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">卷二</p>
+        <h2 class="sidebar-title">選將</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>本卷目標</strong>
+          依工具的情境、體積與維護年限，選出一個能穩定打包、長期維護的 GUI 框架。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <nav class="breadcrumb" aria-label="麵包屑">
+        <a href="index.html">首頁</a><span>卷二 選將</span>
+      </nav>
+
+      <header class="page-hero" data-kanji="將">
+        <p class="eyebrow">卷之二 · 選將</p>
+        <h1>GUI 框架選型<small>tkinter 以外的五個方案：比較、範例與打包重點</small></h1>
+        <p class="lead">
+          原生 tkinter 內建、體積最小，但預設外觀傳統。面對深色模式、複雜表格與響應式排版時，選對框架往往比事後硬調 PyInstaller 參數更有效。本卷從「搭配 PyInstaller 製作免安裝 .exe」的角度，逐一比較五個替代方案。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">6 個框架比較</span>
+          <span class="chip">含最小範例</span>
+          <span class="chip">PyInstaller 打包重點</span>
+        </div>
+      </header>
+
+      <article class="content">
+        <section id="how-to-choose">
+          <h2>選型心法：先問五個問題</h2>
+          <p>不要先問「哪個最漂亮」，先問下面五個問題。答案會自動縮小選擇範圍。</p>
+          <ol class="step-list">
+            <li><strong>工具規模有多大？</strong>單一功能小工具、兩三個頁面，還是多頁籤＋大表格＋長期維護的內部系統？</li>
+            <li><strong>團隊熟悉什麼？</strong>會 tkinter 就別硬換 Qt；熟 HTML/CSS 則 pywebview 上限最高。</li>
+            <li><strong>能接受多大體積？</strong>20 MB 與 100 MB 對「用 LINE 傳給同事」是不同世界。</li>
+            <li><strong>需不需要深色模式、高 DPI、系統匣？</strong>這些需求會直接淘汰部分框架。</li>
+            <li><strong>要不要商用？</strong>授權條款要先看，尤其是 PyQt6 的 GPL。</li>
+          </ol>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              預設建議：<b>小工具選 CustomTkinter</b>、<b>舊 tkinter 專案選 ttkbootstrap</b>、<b>中大型商用選 PySide6</b>、<b>前端強者選 pywebview</b>、<b>想純 Python 做高顏值選 Flet</b>。
+            </p>
+          </div>
+        </section>
+
+        <section id="compare">
+          <h2>六大 GUI 框架總覽</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>以 PyInstaller 免安裝交付為前提的比較</caption>
+              <thead>
+                <tr>
+                  <th>框架</th>
+                  <th>外觀質感</th>
+                  <th>打包體積（約）</th>
+                  <th>授權</th>
+                  <th>建議封裝</th>
+                  <th>核心定位</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>原生 tkinter（基準）</td>
+                  <td>傳統 Windows 樣式</td>
+                  <td>12–20 MB</td>
+                  <td>PSF（免費商用）</td>
+                  <td><code>--onefile</code></td>
+                  <td>極簡工具、零外部依賴</td>
+                </tr>
+                <tr>
+                  <td>CustomTkinter</td>
+                  <td>現代扁平、深／淺色</td>
+                  <td>15–30 MB</td>
+                  <td>MIT（免費商用）</td>
+                  <td><code>--onefile</code></td>
+                  <td>輕量小工具首選，無痛美化</td>
+                </tr>
+                <tr>
+                  <td>ttkbootstrap</td>
+                  <td>Bootstrap 風格主題</td>
+                  <td>15–30 MB</td>
+                  <td>MIT（免費商用）</td>
+                  <td><code>--onefile</code></td>
+                  <td>現有 tkinter 專案快速升級</td>
+                </tr>
+                <tr>
+                  <td>PySide6（Qt6）</td>
+                  <td>專業桌面軟體等級</td>
+                  <td>60–120 MB</td>
+                  <td>LGPL（商用友善）</td>
+                  <td><code>--onedir</code></td>
+                  <td>中大型工具、大表格、商用軟體</td>
+                </tr>
+                <tr>
+                  <td>pywebview</td>
+                  <td>網頁級（上限最高）</td>
+                  <td>15–30 MB</td>
+                  <td>BSD（免費商用）</td>
+                  <td><code>--onefile</code> / <code>--onedir</code></td>
+                  <td>熟悉 HTML/CSS/JS 的前端開發者</td>
+                </tr>
+                <tr>
+                  <td>Flet（Flutter）</td>
+                  <td>現代 App 風格與動畫</td>
+                  <td>60–100 MB+</td>
+                  <td>Apache 2.0</td>
+                  <td><code>flet build</code> / <code>--onedir</code></td>
+                  <td>純 Python 打造高顏值現代介面</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><strong>5</strong><span>推薦替代方案</span></div>
+            <div class="stat"><strong>15–120 MB</strong><span>打包體積範圍</span></div>
+            <div class="stat"><strong>4</strong><span>可免費商用的授權</span></div>
+            <div class="stat"><strong>1</strong><span>需注意 GPL 的選項（PyQt6）</span></div>
+          </div>
+        </section>
+
+        <section id="frameworks">
+          <h2>五大方案解析與打包重點</h2>
+
+          <h3 id="customtkinter">CustomTkinter：輕量小工具最推薦</h3>
+          <p>
+            CustomTkinter 建立在原生 tkinter 之上，提供圓角按鈕、現代輸入框、捲動框架，並原生支援跟隨 Windows 系統切換深色／淺色主題與高 DPI 縮放。如果你本來就會寫 tkinter，幾乎不用重新學習就能讓介面脫胎換骨。
+          </p>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">優點</span>
+              <h4>體積小、可商用</h4>
+              <p>約 15–30 MB，適合 <code>--onefile</code> 單檔交付；MIT 授權可放心商用。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">限制</span>
+              <h4>進階元件較少</h4>
+              <p>沒有內建強大資料表格，複雜表格仍需搭配 <code>ttk.Treeview</code> 或第三方元件。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">打包</span>
+              <h4>務必帶入主題資料</h4>
+              <p>加上 <code>--collect-data customtkinter</code>，否則 exe 會出現 <code>FileNotFoundError</code>。</p>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">CustomTkinter 最小範例</span>
+            </div>
+            <pre><code>import customtkinter as ctk
+
+ctk.set_appearance_mode("system")      # "system" / "dark" / "light"
+ctk.set_default_color_theme("blue")    # "blue" / "green" / "dark-blue"
+
+app = ctk.CTk()
+app.title("CustomTkinter 小工具範例")
+app.geometry("420x220")
+
+label = ctk.CTkLabel(
+    app,
+    text="歡迎使用免安裝工具",
+    font=("微軟正黑體", 18, "bold"),
+)
+label.pack(pady=24)
+
+btn = ctk.CTkButton(
+    app,
+    text="開始執行",
+    command=lambda: label.configure(text="執行完成！"),
+)
+btn.pack(pady=10)
+
+app.mainloop()</code></pre>
+          </div>
+          <p class="aside-note">
+            安裝：<code>pip install customtkinter</code>　｜　打包必加：<code>--collect-data customtkinter</code>
+          </p>
+
+          <h3 id="ttkbootstrap">ttkbootstrap：現有 tkinter 專案無痛換膚</h3>
+          <p>
+            ttkbootstrap 直接為 Python 內建的 ttk 元件套用類似網頁 Bootstrap 的配色與主題，內建超過 20 種亮色／暗色主題（cosmo、flatly、darkly、superhero 等），並補上日期選擇器、儀表板進度環、吐司通知等實用元件。
+          </p>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">優點</span>
+              <h4>API 高度相容</h4>
+              <p>舊專案通常只需修改 import 與少量參數即可翻新外觀；體積與啟動速度接近原生 tkinter。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">限制</span>
+              <h4>底層仍是 ttk</h4>
+              <p>圓角與動畫細緻度略遜於 CustomTkinter 或 Qt。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">打包</span>
+              <h4>缺資源再補 data</h4>
+              <p>與 tkinter 相同建議 <code>--onefile</code>；若主題或圖示缺檔，補 <code>--collect-data ttkbootstrap</code>。</p>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">ttkbootstrap 最小範例</span>
+            </div>
+            <pre><code>import ttkbootstrap as tb
+from ttkbootstrap.constants import PRIMARY, SUCCESS
+
+app = tb.Window(title="ttkbootstrap 工具", themename="flatly", size=(420, 220))
+
+tb.Label(
+    app,
+    text="報表轉檔小工具",
+    font=("微軟正黑體", 16, "bold"),
+).pack(pady=24)
+
+tb.Button(app, text="執行轉檔", bootstyle=PRIMARY).pack(pady=6)
+tb.Progressbar(app, value=70, bootstyle=SUCCESS, length=260).pack(pady=10)
+
+app.mainloop()</code></pre>
+          </div>
+          <p class="aside-note">
+            安裝：<code>pip install ttkbootstrap</code>
+          </p>
+
+          <h3 id="pyside6">PySide6（Qt6）：中大型與專業商用首選</h3>
+          <p>
+            PySide6 是 Qt 官方維護的 Python 綁定，與社群版 PyQt6 API 幾乎一致。當工具需要多頁籤、大量資料表格（<code>QTableView</code>）、樹狀檢視、檔案拖放、系統匣常駐、精準高 DPI，或複雜的背景執行緒通訊（<code>QThread</code> ＋ Signal/Slot）時，PySide6 是業界最穩健的選擇。
+          </p>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              <b>PySide6 vs PyQt6 授權差異：</b>PySide6 採 LGPL，只要以動態連結方式使用（預設行為），即可免費用於閉源商業專案；PyQt6 採 GPL，閉源商用須另購商業授權。實務上普遍優先選用 PySide6。
+            </p>
+          </div>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">優點</span>
+              <h4>元件最齊全</h4>
+              <p>效能高、高 DPI 銳利、可搭配 Qt Designer、多執行緒 Signal/Slot 穩定。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">限制</span>
+              <h4>學習曲線與體積</h4>
+              <p>學習曲線較高；打包後約 60–120 MB，建議使用資料夾版。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">打包</span>
+              <h4>onedir 並排除肥大模組</h4>
+              <p>用 <code>--exclude-module</code> 排除 QtWebEngineCore、Qt3DCore、QtQuick 等未用模組。</p>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">PySide6 最小範例</span>
+            </div>
+            <pre><code>import sys
+
+from PySide6.QtWidgets import (
+    QApplication, QLabel, QPushButton, QVBoxLayout, QWidget,
+)
+
+app = QApplication(sys.argv)
+win = QWidget()
+win.setWindowTitle("PySide6 專業桌面工具")
+win.resize(420, 200)
+
+layout = QVBoxLayout(win)
+label = QLabel("準備就緒")
+btn = QPushButton("開始處理")
+btn.clicked.connect(lambda: label.setText("處理完成！"))
+layout.addWidget(label)
+layout.addWidget(btn)
+
+win.show()
+sys.exit(app.exec())</code></pre>
+          </div>
+          <p class="aside-note">
+            安裝：<code>pip install PySide6</code>　｜　建議 <code>--onedir</code> 並排除未使用的 Qt 子模組。
+          </p>
+
+          <h3 id="pywebview">pywebview：熟悉前端者的最高顏值路線</h3>
+          <p>
+            pywebview 透過 Windows 內建的 Microsoft Edge WebView2 引擎開啟原生視窗，讓你可以直接用 HTML、CSS（如 Tailwind CSS）與 JavaScript 設計介面，同時透過 <code>js_api</code> 讓前端按鈕呼叫 Python 後端函式。
+          </p>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">優點</span>
+              <h4>外觀彈性無上限</h4>
+              <p>與 Electron 不同，它借用系統內建 WebView2，而非內附整套 Chromium，體積僅約 15–30 MB。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">限制</span>
+              <h4>需要前端能力</h4>
+              <p>需具備基礎 HTML/CSS/JS；極舊版 Windows 10 若未安裝 WebView2 Runtime，需引導安裝或提供離線安裝檔。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">打包</span>
+              <h4>靜態檔要一起帶</h4>
+              <p>用 <code>--add-data "web;web"</code> 打包前端資料夾，程式內以 <code>resource_path('web', 'index.html')</code> 取得路徑。</p>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">pywebview 最小範例</span>
+            </div>
+            <pre><code>import webview
+
+
+class Api:
+    def run_task(self, name: str) -&gt; str:
+        return f"Python 已完成處理：{name}"
+
+
+html = """&lt;!doctype html&gt;
+&lt;html lang="zh-Hant"&gt;
+&lt;body style="font-family: Microsoft JhengHei; padding: 24px;"&gt;
+  &lt;h2&gt;pywebview 桌面工具&lt;/h2&gt;
+  &lt;button onclick="pywebview.api.run_task('月報表')
+      .then(r =&gt; document.getElementById('msg').innerText = r)"&gt;
+    執行任務
+  &lt;/button&gt;
+  &lt;p id="msg"&gt;&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;"""
+
+webview.create_window(
+    "pywebview 範例",
+    html=html,
+    js_api=Api(),
+    width=460,
+    height=260,
+)
+webview.start()</code></pre>
+          </div>
+          <p class="aside-note">
+            安裝：<code>pip install pywebview</code>　｜　打包靜態檔：<code>--add-data "web;web"</code>
+          </p>
+
+          <h3 id="flet">Flet：純 Python 寫出 Flutter 級介面</h3>
+          <p>
+            Flet 底層採用 Google Flutter 引擎，讓開發者只寫純 Python 就能做出具備現代圓角卡片、流暢轉場動畫與 Material Design 質感的桌面應用，同一套程式碼還能延伸到網頁與行動裝置。
+          </p>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">優點</span>
+              <h4>不碰前端也能高顏值</h4>
+              <p>純 Python、語法簡潔，適合快速做出有動畫的現代介面。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">限制</span>
+              <h4>體積與系統整合</h4>
+              <p>通常 60–100 MB 以上；深度 Windows 整合或超大型元件的彈性不如 PySide6。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">打包</span>
+              <h4>優先用官方指令</h4>
+              <p>使用 <code>flet build windows</code>；若改用 PyInstaller，需確保 <code>flet_desktop</code> 資源完整並採 <code>--onedir</code>。</p>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">Flet 最小範例</span>
+            </div>
+            <pre><code>import flet as ft
+
+
+def main(page: ft.Page):
+    page.title = "Flet 現代桌面工具"
+    page.window.width = 420
+    page.window.height = 240
+
+    status = ft.Text("準備就緒", size=18)
+
+    def on_click(e):
+        status.value = "任務執行完成！"
+        page.update()
+
+    page.add(status, ft.ElevatedButton("開始執行", on_click=on_click))
+
+
+ft.app(target=main)</code></pre>
+          </div>
+          <p class="aside-note">
+            安裝：<code>pip install flet</code>　｜　建議優先使用官方 <code>flet build windows</code>。
+          </p>
+        </section>
+
+        <section id="decision">
+          <h2>情境選型決策表</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>依需求直接對照首選框架</caption>
+              <thead>
+                <tr><th>你的情境</th><th>首選</th><th>理由</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>單一功能小工具（轉檔、重新命名、單檔秒開）</td><td>CustomTkinter</td><td>體積小（&lt;30 MB）、單檔啟動快、外觀現代、學習成本最低。</td></tr>
+                <tr><td>已有舊 tkinter 程式想快速美化</td><td>ttkbootstrap</td><td>幾乎不用重寫邏輯，換上主題即可升級外觀。</td></tr>
+                <tr><td>企業級工具（多頁籤、大表格、系統匣、長期維護）</td><td>PySide6</td><td>元件最完整、高 DPI 最精準、LGPL 商用無虞。</td></tr>
+                <tr><td>搭配 Selenium 自動化（進度條、日誌視窗、參數表單）</td><td>CustomTkinter 或 PySide6</td><td>小型報表工具用 CustomTkinter；多任務排程／複雜設定用 PySide6。</td></tr>
+                <tr><td>熟悉 HTML/CSS/Vue/React，追求最高顏值</td><td>pywebview</td><td>直接發揮前端能力，體積比 Electron 小非常多。</td></tr>
+                <tr><td>想要現代 App 質感與動畫，但不想碰前端語法</td><td>Flet</td><td>純 Python 就能做出 Flutter 級介面與流暢互動。</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist">
+            <div class="checklist__head">
+              <strong>卷二 · 選型檢分</strong>
+              <button class="btn btn--ghost btn--small" type="button" data-reset-checks>重設勾選</button>
+            </div>
+            <label class="check-item">
+              <input type="checkbox" data-check="scale">
+              <span class="box" aria-hidden="true"></span>
+              <span>已確認工具規模與未來三年的維護需求。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="license">
+              <span class="box" aria-hidden="true"></span>
+              <span>已確認授權條款可商用（特別避開 PyQt6 GPL 風險）。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="size">
+              <span class="box" aria-hidden="true"></span>
+              <span>已接受打包體積與啟動速度，並選定 onefile／onedir。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="packaging">
+              <span class="box" aria-hidden="true"></span>
+              <span>已記下該框架專屬的打包參數（collect-data／exclude／add-data）。</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="common">
+          <h2>所有 GUI 框架通用的打包原則</h2>
+          <div class="card-grid card-grid--two">
+            <div class="info-card">
+              <span class="info-card__tag">01 · 非同步</span>
+              <h4>耗時作業不要放主執行緒</h4>
+              <p>網路、Selenium、大型轉檔都移到背景執行緒（<code>threading</code> 或 <code>QThread</code>），避免視窗「沒有回應」。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">02 · 例外</span>
+              <h4>windowed 也要留下痕跡</h4>
+              <p>掛載 <code>sys.excepthook</code>，將錯誤寫入 <code>%LOCALAPPDATA%&lt;AppName&gt;\error.log</code> 並彈出提示。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">03 · 圖示</span>
+              <h4>三處圖示與高 DPI</h4>
+              <p>exe 圖示、視窗圖示、工作列 AppUserModelID 三處都要設定；建置時啟用 DPI manifest。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">04 · 環境</span>
+              <h4>乾淨環境與驗收</h4>
+              <p>一律在乾淨 <code>.venv</code> 建置、關閉 UPX、唯讀資源走 <code>resource_path()</code>，並在無 Python 環境實測。</p>
+            </div>
+          </div>
+          <div class="callout callout--story">
+            <div class="callout__label">戰記</div>
+            <p>
+              框架只是兵器。真正讓工具「像正式軟體」的，是背景執行緒、例外紀錄、圖示與資料寫入位置這些不顯眼的細節。選定框架後，請直接接續卷五的桌面整合。
+            </p>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a href="basics.html">
+          <small>PREV</small>
+          <strong>← 卷一 打包基礎</strong>
+        </a>
+        <a class="next" href="selenium.html">
+          <small>NEXT</small>
+          <strong>卷三 出兵 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 卷二</span>
+        <span>出處：<code>docs/Python_GUI框架選型與PyInstaller打包指南.docx</code></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

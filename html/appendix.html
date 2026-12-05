@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>附錄 軍鑑：錯誤總表與交付檢分｜Python 免安裝工具 戰記</title>
+  <meta name="description" content="Python 免安裝工具跨卷錯誤總表、交付前檢查清單、名詞對照與常用指令速查。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="appendix">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">附錄</p>
+        <h2 class="sidebar-title">軍鑑</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>怎麼用？</strong>
+          出問題時先查錯誤總表；交付前用總檢分跑一遍；忘記參數就翻指令速查。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <nav class="breadcrumb" aria-label="麵包屑">
+        <a href="index.html">首頁</a><span>附錄 軍鑑</span>
+      </nav>
+
+      <header class="page-hero" data-kanji="鑑">
+        <p class="eyebrow">附錄 · 軍鑑</p>
+        <h1>錯誤總表與交付檢分<small>跨卷速查、名詞對照、常用指令</small></h1>
+        <p class="lead">
+          這一頁把五卷的精華壓成可以隨時翻閱的軍鑑。錯誤總表可即時篩選；交付清單的勾選狀態會保存在本機瀏覽器。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">27 條錯誤速查</span>
+          <span class="chip">可即時篩選</span>
+          <span class="chip">14 項交付檢分</span>
+        </div>
+      </header>
+
+      <article class="content">
+        <section id="error-table">
+          <h2>跨卷錯誤總表</h2>
+          <p>輸入症狀、套件名稱或錯誤代碼即可篩選。表格同時保留各卷的詳細說明連結。</p>
+          <div class="filter-bar">
+            <input class="filter-input" id="errorFilter" type="search" data-table-filter="errorTable" data-table-count="errorCount" placeholder="例如：閃退、IM002、tkdnd、CoInitialize…" aria-label="篩選錯誤總表">
+            <span class="filter-count" id="errorCount" aria-live="polite"></span>
+          </div>
+          <div class="table-scroll">
+            <table id="errorTable">
+              <caption>症狀 → 原因 → 解法</caption>
+              <thead>
+                <tr><th>卷別</th><th>症狀／訊息</th><th>原因與解法</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>卷一</td>
+                  <td><code>ModuleNotFoundError</code> 只在 exe 發生</td>
+                  <td>動態匯入未被靜態分析抓到。補 <code>--hidden-import</code>，必要時用 <code>collect_submodules()</code>。<a href="basics.html#troubleshoot">卷一</a></td>
+                </tr>
+                <tr>
+                  <td>卷一</td>
+                  <td>雙擊閃退且沒有錯誤訊息</td>
+                  <td>GUI 模式吞掉 traceback。掛 <code>sys.excepthook</code> 與 <code>report_callback_exception</code>，寫入 <code>error.log</code>。<a href="basics.html#paths">卷一</a></td>
+                </tr>
+                <tr>
+                  <td>卷一</td>
+                  <td>關閉程式後設定消失</td>
+                  <td>寫進了 <code>sys._MEIPASS</code>。改寫到 <code>%LOCALAPPDATA%&lt;AppName&gt;</code>。<a href="basics.html#paths">卷一</a></td>
+                </tr>
+                <tr>
+                  <td>卷一</td>
+                  <td>找不到圖片／範本／driver</td>
+                  <td>使用相對路徑或 <code>os.getcwd()</code>。改用 <code>resource_path()</code> 並確認 <code>--add-data</code>。<a href="basics.html#paths">卷一</a></td>
+                </tr>
+                <tr>
+                  <td>卷一</td>
+                  <td>執行檔超過 200 MB</td>
+                  <td>在 Anaconda 或全域環境建置。改用乾淨 <code>.venv</code> 並 <code>--exclude-module</code>。<a href="basics.html#venv">卷一</a></td>
+                </tr>
+                <tr>
+                  <td>卷一</td>
+                  <td>防毒誤報木馬</td>
+                  <td>bootloader ＋ UPX ＋ 未簽章。關閉 UPX、更新 PyInstaller、改 onedir 或簽章。<a href="basics.html#rules">卷一</a></td>
+                </tr>
+                <tr>
+                  <td>卷一</td>
+                  <td>版本資訊中文變亂碼</td>
+                  <td>PowerShell 5.1 非 UTF-8 代碼頁。改用 UTF-8 的 <code>build.args.json</code>。<a href="basics.html#build">卷一</a></td>
+                </tr>
+                <tr>
+                  <td>卷一</td>
+                  <td>高解析度螢幕畫面模糊</td>
+                  <td>未宣告 DPI awareness。呼叫 <code>SetProcessDpiAwareness(1)</code> 或啟用 DPI manifest。<a href="desktop.html#polish">卷五</a></td>
+                </tr>
+                <tr>
+                  <td>卷三</td>
+                  <td>No module named <code>selenium.webdriver.chrome.options</code></td>
+                  <td>延遲匯入被漏掉。HiddenImport 補 options／webdriver／service 並用 selftest 驗證。<a href="selenium.html#lazy-import">卷三</a></td>
+                </tr>
+                <tr>
+                  <td>卷三</td>
+                  <td><code>SessionNotCreatedException</code>：ChromeDriver only supports Chrome version N</td>
+                  <td>Chrome 已更新、內附 driver 過舊。改 Selenium Manager 或更新 driver 並捕捉例外。<a href="selenium.html#driver">卷三</a></td>
+                </tr>
+                <tr>
+                  <td>卷三</td>
+                  <td>GUI 執行時彈出黑色 cmd 視窗</td>
+                  <td>子行程預設開主控台。設定 <code>service.creation_flags = subprocess.CREATE_NO_WINDOW</code>。<a href="selenium.html#hide-window">卷三</a></td>
+                </tr>
+                <tr>
+                  <td>卷三</td>
+                  <td>找不到 selenium-manager 或無法下載 driver</td>
+                  <td>binary 未完整打包或被防火牆攔截。升級 PyInstaller、改 onedir 或離線 driver。<a href="selenium.html#troubleshoot">卷三</a></td>
+                </tr>
+                <tr>
+                  <td>卷三</td>
+                  <td>下載的報表找不到或 <code>PermissionError</code></td>
+                  <td>下載路徑指向唯讀位置。用 Chrome prefs 指定 <code>%LOCALAPPDATA%</code> 並等待 <code>.crdownload</code> 消失。<a href="selenium.html#practical">卷三</a></td>
+                </tr>
+                <tr>
+                  <td>卷三</td>
+                  <td>關閉後殘留多個 <code>chromedriver.exe</code></td>
+                  <td>未呼叫 <code>driver.quit()</code>。用 <code>try...finally</code> 並在關窗事件清理。<a href="selenium.html#factory">卷三</a></td>
+                </tr>
+                <tr>
+                  <td>卷四</td>
+                  <td><code>IM002</code> 找不到資料來源名稱</td>
+                  <td>ODBC 驅動缺失或 32/64 位元不符。用 <code>pyodbc.drivers()</code> 檢查，安裝同位元數驅動或改 32 位元建置。<a href="office.html#odbc">卷四</a></td>
+                </tr>
+                <tr>
+                  <td>卷四</td>
+                  <td>Missing optional dependency 'openpyxl'／'xlrd'</td>
+                  <td>pandas 動態載入 engine。確認 venv 已安裝並加入 hiddenimports。<a href="office.html#excel">卷四</a></td>
+                </tr>
+                <tr>
+                  <td>卷四</td>
+                  <td><code>PackageNotFoundError</code>（python-docx）</td>
+                  <td><code>templates/default.docx</code> 未打包。加 <code>--collect-data docx</code>。<a href="office.html#word">卷四</a></td>
+                </tr>
+                <tr>
+                  <td>卷四</td>
+                  <td><code>(-2147221008)</code> 尚未呼叫 CoInitialize</td>
+                  <td>背景執行緒直接呼叫 win32com。執行緒開頭 <code>CoInitialize()</code>、finally <code>CoUninitialize()</code>。<a href="office.html#com">卷四</a></td>
+                </tr>
+                <tr>
+                  <td>卷四</td>
+                  <td>工作管理員殘留多個 <code>EXCEL.EXE</code></td>
+                  <td>COM 物件未釋放。DispatchEx，finally 依序 Close → del → Quit → gc.collect()。<a href="office.html#com">卷四</a></td>
+                </tr>
+                <tr>
+                  <td>卷四</td>
+                  <td>PDF 轉換成功但 Excel 全空</td>
+                  <td>掃描圖片型 PDF 無文字層。抽樣 <code>extract_text()</code>，全空提示需 OCR。<a href="office.html#pdf">卷四</a></td>
+                </tr>
+                <tr>
+                  <td>卷四</td>
+                  <td><code>PermissionError: [Errno 13]</code></td>
+                  <td>目標檔被開啟或寫入唯讀目錄。寫入前做 <code>r+b</code> 檢查，資料改寫 <code>%LOCALAPPDATA%</code>。<a href="office.html#excel">卷四</a></td>
+                </tr>
+                <tr>
+                  <td>卷五</td>
+                  <td><code>TclError: unable to load tkdnd library</code></td>
+                  <td>未打包 tkdnd 原生 DLL。建置加 <code>--collect-all tkinterdnd2</code>。<a href="desktop.html#dragdrop">卷五</a></td>
+                </tr>
+                <tr>
+                  <td>卷五</td>
+                  <td>拖放含空白路徑被切成多段</td>
+                  <td>使用 <code>event.data.split()</code>。改用 <code>root.tk.splitlist(event.data)</code>。<a href="desktop.html#dragdrop">卷五</a></td>
+                </tr>
+                <tr>
+                  <td>卷五</td>
+                  <td>系統匣選單還原視窗時閃退</td>
+                  <td>在背景執行緒碰 tkinter。所有 UI 操作包 <code>root.after(0, ...)</code>。<a href="desktop.html#tray">卷五</a></td>
+                </tr>
+                <tr>
+                  <td>卷五</td>
+                  <td>工作列顯示預設 Python 羽毛圖示</td>
+                  <td>未設 AppUserModelID。建立視窗前呼叫 <code>SetCurrentProcessExplicitAppUserModelID</code>。<a href="desktop.html#polish">卷五</a></td>
+                </tr>
+                <tr>
+                  <td>卷五</td>
+                  <td>重開後視窗消失（工作列有但看不到）</td>
+                  <td>外接螢幕座標失效。還原前檢查範圍，否則置中。<a href="desktop.html#polish">卷五</a></td>
+                </tr>
+                <tr>
+                  <td>卷五</td>
+                  <td>Toast 通知沒顯示或沒圖示</td>
+                  <td>相對路徑或專注輔助。icon 傳 <code>.resolve()</code> 絕對路徑，確認通知未靜音。<a href="desktop.html#notify">卷五</a></td>
+                </tr>
+                <tr data-filter-empty class="is-hidden">
+                  <td colspan="3">找不到符合的條目，試試更短的關鍵字。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="checklist">
+          <h2>交付總檢分</h2>
+          <p>這份清單合併五卷的驗收重點。建議在每次正式發版前從頭跑一遍，勾選狀態會自動保存。</p>
+          <div class="checklist">
+            <div class="checklist__head">
+              <strong>全卷 · 交付前總檢分</strong>
+              <button class="btn btn--ghost btn--small" type="button" data-reset-checks>重設勾選</button>
+            </div>
+            <label class="check-item">
+              <input type="checkbox" data-check="clean-venv">
+              <span class="box" aria-hidden="true"></span>
+              <span>已在乾淨 <code>.venv</code> 建置，未使用 Anaconda base。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="selftest-ok">
+              <span class="box" aria-hidden="true"></span>
+              <span><code>--selftest</code> 回報 OK，exit code 為 0。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="no-python">
+              <span class="box" aria-hidden="true"></span>
+              <span>已在沒有 Python 的電腦或 Windows Sandbox 雙擊測試。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="unicode-path">
+              <span class="box" aria-hidden="true"></span>
+              <span>已測試含中文與空白的安裝路徑、檔案路徑。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="icon-three">
+              <span class="box" aria-hidden="true"></span>
+              <span>檔案總管、視窗、工作列三處圖示與版本資訊正確。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="data-persist">
+              <span class="box" aria-hidden="true"></span>
+              <span>設定、日誌、輸出都寫在 <code>%LOCALAPPDATA%</code>，重開仍在。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="startup-time">
+              <span class="box" aria-hidden="true"></span>
+              <span>啟動時間可接受；過慢已改 <code>--onedir</code>。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="hidden-imports">
+              <span class="box" aria-hidden="true"></span>
+              <span>延遲匯入（Selenium、pandas engine 等）已補 HiddenImport。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="driver">
+              <span class="box" aria-hidden="true"></span>
+              <span>瀏覽器 Driver 策略符合目標機網路條件，且版本錯誤有提示。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="odbc">
+              <span class="box" aria-hidden="true"></span>
+              <span>ODBC 驅動位元數與 exe 一致，或有清楚引導安裝。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="com">
+              <span class="box" aria-hidden="true"></span>
+              <span>COM 流程結束後無殘留 Office 行程，背景執行緒已初始化 COM。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="mutex">
+              <span class="box" aria-hidden="true"></span>
+              <span>重複雙擊不會開出第二個視窗，原視窗會帶回前景。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="ux">
+              <span class="box" aria-hidden="true"></span>
+              <span>拖放、系統匣、通知、高 DPI 與雙螢幕皆已實測。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="handover">
+              <span class="box" aria-hidden="true"></span>
+              <span>已附執行檔（或 zip）、<code>SHA256.txt</code> 與一頁使用說明。</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="glossary">
+          <h2>名詞對照</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>讀文件時最常卡住的術語</caption>
+              <thead>
+                <tr><th>名詞</th><th>說明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>PyInstaller</td><td>把 Python 程式與依賴打包成 Windows 執行檔的工具；不支援跨平台交叉編譯。</td></tr>
+                <tr><td>onefile / onedir</td><td>單一 exe 模式／資料夾模式。前者好傳，後者啟動快、防毒誤判少。</td></tr>
+                <tr><td><code>sys._MEIPASS</code></td><td>onefile 執行時解壓的暫存目錄，程式關閉即刪除，只能讀、不能寫。</td></tr>
+                <tr><td><code>resource_path()</code></td><td>專案自訂函式，統一取得唯讀資源路徑，兼容開發與打包環境。</td></tr>
+                <tr><td><code>user_data_dir()</code></td><td>專案自訂函式，取得 <code>%LOCALAPPDATA%&lt;AppName&gt;</code> 可寫目錄。</td></tr>
+                <tr><td>HiddenImport</td><td>手動告訴 PyInstaller 「這個模組是執行期才載入的，請一起打包」。</td></tr>
+                <tr><td>UPX</td><td>執行檔壓縮工具。省空間有限，卻容易造成防毒誤判與 DLL 損毀，通常關閉。</td></tr>
+                <tr><td><code>--selftest</code></td><td>建置後自動執行的自我檢查模式，驗證模組、資源與寫入權限。</td></tr>
+                <tr><td>Named Mutex</td><td>Windows 核心互斥鎖，用來確保同一時間只有一個程式實例。</td></tr>
+                <tr><td>tkdnd</td><td>tkinterdnd2 內附的原生拖放函式庫，打包時需 <code>--collect-all</code>。</td></tr>
+                <tr><td>WebView2</td><td>Windows 內建的 Edge 瀏覽器引擎，pywebview 用它顯示 HTML 介面。</td></tr>
+                <tr><td>ODBC</td><td>Windows 的資料庫連線標準；驅動嚴格區分 32／64 位元。</td></tr>
+                <tr><td>COM</td><td>Windows 元件物件模型；pywin32 透過它操作 Excel、Word、Outlook。</td></tr>
+                <tr><td><code>CoInitialize</code></td><td>在執行緒使用 COM 前必須初始化，結束時對應 <code>CoUninitialize</code>。</td></tr>
+                <tr><td><code>DispatchEx</code></td><td>建立獨立 COM 實例，避免干擾使用者正在編輯的 Office 視窗。</td></tr>
+                <tr><td><code>.laccdb</code></td><td>Access 開啟時產生的鎖定檔；連線未正常關閉會殘留。</td></tr>
+                <tr><td>AppUserModelID</td><td>Windows 工作列用來辨識應用程式的識別碼，設定後圖示與釘選才正確。</td></tr>
+                <tr><td>DPI Awareness</td><td>告訴 Windows 應用程式自行處理縮放，避免 125%／150% 下畫面模糊。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="commands">
+          <h2>常用指令速查</h2>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">PowerShell</span>
+              <span class="code-title">環境、建置與驗收</span>
+            </div>
+            <pre><code># 1. 建立乾淨環境
+py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install --upgrade pip
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m pip install "pyinstaller&gt;=6.10"
+
+# 2. 一鍵建置（含 selftest 與 SHA256）
+powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -ArgsFile build.args.json
+
+# 3. 標準 PyInstaller（單檔 GUI）
+.\.venv\Scripts\pyinstaller --noconfirm --clean --onefile --windowed --noupx `
+  --name "MyPortableTool" `
+  --icon "assets\icon.ico" `
+  --add-data "assets;assets" `
+  main.py
+
+# 4. 建置後自我檢查
+dist\MyPortableTool.exe --selftest build\selftest.txt
+echo $LASTEXITCODE
+
+# 5. 產生 SHA256
+Get-FileHash dist\MyPortableTool.exe -Algorithm SHA256 |
+  Format-List
+
+# 6. 檢查目前 Python 與已安裝驅動
+.\.venv\Scripts\python -c "import sys; print(sys.executable)"
+.\.venv\Scripts\python -c "import pyodbc; print(pyodbc.drivers())"</code></pre>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <caption>指令用途對照</caption>
+              <thead>
+                <tr><th>指令</th><th>用途</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>py -3.12 -m venv .venv</code></td><td>用指定版本建立獨立虛擬環境。</td></tr>
+                <tr><td><code>pyinstaller --onefile --windowed</code></td><td>打包單檔 GUI 程式，不顯示主控台。</td></tr>
+                <tr><td><code>pyinstaller --onedir</code></td><td>打包資料夾版，啟動較快、防毒誤判較少。</td></tr>
+                <tr><td><code>--add-data "src;dst"</code></td><td>把外部資源一起打包；Windows 用分號。</td></tr>
+                <tr><td><code>--hidden-import</code></td><td>補上 PyInstaller 靜態分析漏掉的模組。</td></tr>
+                <tr><td><code>--exclude-module</code></td><td>排除未使用的肥大套件，縮小體積。</td></tr>
+                <tr><td><code>--noupx</code></td><td>關閉 UPX，降低防毒誤判。</td></tr>
+                <tr><td><code>--selftest &lt;path&gt;</code></td><td>執行應用程式自訂的自我檢查並輸出結果。</td></tr>
+                <tr><td><code>Get-FileHash -Algorithm SHA256</code></td><td>產生交付檔雜湊，供 IT 白名單與完整性驗證。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              把常用指令寫進專案的 <code>README</code> 或 <code>scripts/</code>，不要只存在你的 PowerShell 歷史紀錄裡。下一次接手的人（可能就是你）會感謝你。
+            </p>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a href="roadmap.html">
+          <small>PREV</small>
+          <strong>← 卷六 遠征</strong>
+        </a>
+        <a class="next" href="index.html">
+          <small>HOME</small>
+          <strong>回到首頁 學習總覽 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 附錄</span>
+        <span>依 <code>docs/</code> 五份指南與 <code>topic.md</code> 彙整 · <span data-year></span></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

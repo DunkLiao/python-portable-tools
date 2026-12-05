@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卷五 築城：Windows 桌面整合｜Python 免安裝工具 戰記</title>
+  <meta name="description" content="讓 Python 免安裝工具更像正式 Windows 軟體：單一實例 Mutex、檔案拖放、右鍵傳送到、系統匣、Toast 通知、高 DPI 與雙螢幕防呆。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="desktop">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">卷五</p>
+        <h2 class="sidebar-title">築城</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>本卷目標</strong>
+          用低成本、高有感的六個技巧，讓工具不再「像工程師寫的腳本」，而是同事願意每天開的正式軟體。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <nav class="breadcrumb" aria-label="麵包屑">
+        <a href="index.html">首頁</a><span>卷五 築城</span>
+      </nav>
+
+      <header class="page-hero" data-kanji="城">
+        <p class="eyebrow">卷之五 · 築城</p>
+        <h1>Windows 桌面整合<small>單一實例、拖放、系統匣、通知與高 DPI 細節</small></h1>
+        <p class="lead">
+          很多 Python 桌面工具功能已經完整，卻仍讓人覺得「像工程師寫的腳本」：同事連點兩下開出兩個視窗互鎖檔案、選檔一定要一層層點瀏覽、轉檔完還要自己找輸出檔，或換到 4K 螢幕字體整個糊掉。這卷整理六個低成本、高有感的整合技巧。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">零相依優先</span>
+          <span class="chip">Named Mutex</span>
+          <span class="chip">Drag &amp; Drop / Tray / Toast</span>
+        </div>
+      </header>
+
+      <article class="content">
+        <section id="keys">
+          <h2>正式軟體感的四個關鍵</h2>
+          <div class="card-grid card-grid--two">
+            <div class="info-card">
+              <span class="info-card__tag">01 · 防重複</span>
+              <h4>不要開出雙實例</h4>
+              <p>用 Windows Named Mutex 防止連點兩下，避免兩個視窗互鎖資料庫或設定檔。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">02 · 零阻力</span>
+              <h4>檔案直接用拖的</h4>
+              <p>支援拖放進視窗、拖到 .exe，以及右鍵「傳送到」，省掉層層瀏覽。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">03 · 背景友善</span>
+              <h4>縮到系統匣、完成發通知</h4>
+              <p>長時間或常駐工具可縮到右下角，任務完成時跳出原生 Toast。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">04 · 體貼</span>
+              <h4>高 DPI、工作列與結果反白</h4>
+              <p>介面清晰、圖示正確，完成後直接在檔案總管反白結果檔。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="packages">
+          <h2>整合功能與套件選型</h2>
+          <p>以下功能大多可用 Python 內建標準庫完成，僅少數需要輕量第三方套件，幾乎不增加打包體積。</p>
+          <div class="table-scroll">
+            <table>
+              <caption>桌面整合方案與 PyInstaller 打包重點</caption>
+              <thead>
+                <tr><th>整合功能</th><th>推薦方案</th><th>額外體積</th><th>打包重點</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>單一實例防呆</td><td><code>ctypes</code>（Win32 Named Mutex）</td><td>0 MB</td><td>零相依、崩潰時 OS 自動釋放；不要用 <code>.lock</code> 檔取代。</td></tr>
+                <tr><td>視窗內檔案拖放</td><td><code>tkinterdnd2</code>（Tk）／原生（PySide6）</td><td>+0.5 ~ 1 MB</td><td>含原生 tkdnd DLL，務必加 <code>--collect-all tkinterdnd2</code>。</td></tr>
+                <tr><td>拖到 .exe／右鍵傳送到</td><td><code>sys.argv</code> ＋ <code>shell:sendto</code> 捷徑</td><td>0 MB</td><td>啟動時過濾旗標，其餘有效檔案路徑自動載入。</td></tr>
+                <tr><td>系統匣常駐</td><td><code>pystray</code> ＋ <code>Pillow</code></td><td>+2 ~ 3 MB</td><td>背景執行緒啟動 tray，UI 操作一律 <code>root.after(0, ...)</code>。</td></tr>
+                <tr><td>Windows 桌面通知</td><td><code>winotify</code></td><td>+0.3 MB</td><td>純原生 Toast 封裝、不需 pywin32；圖示須傳絕對路徑。</td></tr>
+                <tr><td>工作列圖示與高 DPI</td><td><code>ctypes</code> ＋ DpiManifest</td><td>0 MB</td><td>啟動早期設定 AppUserModelID，建置時開 <code>DpiManifest</code>。</td></tr>
+                <tr><td>反白開啟結果檔</td><td><code>explorer /select,&lt;path&gt;</code></td><td>0 MB</td><td>直接開啟檔案總管並選取檔案，比只開資料夾更有感。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="mutex">
+          <h2>單一實例防呆（Named Mutex）</h2>
+          <p>
+            當工具會讀寫本機資料庫、操作固定設定檔或執行長時間批次轉檔時，使用者連點兩下就會開出兩個視窗造成檔案鎖死。千萬不要用「建立一個 app.lock 檔案」判斷——只要程式異常閃退，<code>.lock</code> 沒刪掉，使用者下次就再也打不開。
+          </p>
+          <p>
+            黃金解法是 Windows 核心提供的 Named Mutex：程式啟動時申請唯一名稱的互斥鎖；若已存在（錯誤碼 183），代表前一個實例仍在執行，此時提示並把原視窗帶回前景。即使程式被工作管理員強制結束，Windows 核心也會自動回收 Mutex。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">零相依 Named Mutex 單一實例檢查</span>
+            </div>
+            <pre><code>import ctypes
+from ctypes import wintypes
+
+ERROR_ALREADY_EXISTS = 183
+
+
+class SingleInstanceGuard:
+    def __init__(self, mutex_name: str, window_title: str | None = None):
+        self.mutex_name = f"Local\\{mutex_name}"
+        self.window_title = window_title
+        self._handle = None
+
+    def acquire(self) -&gt; bool:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateMutexW.argtypes = [
+            wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR,
+        ]
+        kernel32.CreateMutexW.restype = wintypes.HANDLE
+
+        self._handle = kernel32.CreateMutexW(
+            None, False, self.mutex_name,
+        )
+        if not self._handle:
+            return True  # 無法建立時不阻擋啟動
+        if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
+            self._focus_existing_window()
+            return False
+        return True
+
+    def _focus_existing_window(self) -&gt; None:
+        if not self.window_title:
+            return
+        user32 = ctypes.windll.user32
+        hwnd = user32.FindWindowW(None, self.window_title)
+        if hwnd:
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(hwnd)
+
+    def release(self) -&gt; None:
+        if self._handle:
+            ctypes.windll.kernel32.CloseHandle(self._handle)
+            self._handle = None</code></pre>
+          </div>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              請把 guard 實例保存在主函式或全域變數直到程式結束，不要在函式內建立完就讓垃圾回收釋放。執行 <code>--selftest</code> 時應跳過單一實例檢查，以免與正在執行的主程式衝突。
+            </p>
+          </div>
+        </section>
+
+        <section id="dragdrop">
+          <h2>視窗內檔案拖放</h2>
+          <p>
+            對 PDF 轉 Excel、Excel 轉 Access 這類工具而言，「把檔案直接拖進視窗」是最有感的升級。PySide6 只需 <code>setAcceptDrops(True)</code> 並覆寫 <code>dragEnterEvent</code>／<code>dropEvent</code>；tkinter 或 CustomTkinter 則搭配 tkinterdnd2。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">支援多檔與含空白中文路徑</span>
+            </div>
+            <pre><code>from pathlib import Path
+
+from tkinterdnd2 import DND_FILES, TkinterDnD
+
+root = TkinterDnD.Tk()
+root.title("PDF 轉 Excel 工具")
+
+
+def on_drop(event):
+    # 含空白路徑會被 Tcl 包上大括號 {C:/my dir/a.pdf}
+    # 必須用 splitlist 正確拆分，切勿用 event.data.split()
+    paths = [Path(p) for p in root.tk.splitlist(event.data)]
+    pdfs = [
+        p for p in paths
+        if p.is_file() and p.suffix.lower() == ".pdf"
+    ]
+    if pdfs:
+        print("已載入檔案：", pdfs)
+
+
+root.drop_target_register(DND_FILES)
+root.dnd_bind("&lt;&lt;Drop&gt;&gt;", on_drop)
+root.mainloop()</code></pre>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              tkinterdnd2 內含不同平台架構的 tkdnd 原生函式庫（<code>.dll</code>／<code>pkgIndex.tcl</code>），PyInstaller 靜態分析抓不到。打包務必加上 <code>--collect-all tkinterdnd2</code>，否則雙擊會噴 <code>TclError: unable to load tkdnd library</code>。
+            </p>
+          </div>
+        </section>
+
+        <section id="sendto">
+          <h2>拖到 .exe 與右鍵「傳送到」</h2>
+          <p>
+            在 Windows 中，只要把檔案拖到 <code>MyTool.exe</code> 上放開，或透過右鍵「傳送到」，Windows 就會把完整路徑當成命令列參數傳給程式（<code>sys.argv[1:]</code>）。這讓免安裝版不需修改註冊表或管理員權限，就能擁有右鍵快速處理能力。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">啟動時接收外部檔案（跳過旗標）</span>
+            </div>
+            <pre><code>import sys
+from pathlib import Path
+
+
+def get_startup_files(allowed_exts: set[str]) -&gt; list[Path]:
+    result = []
+    for arg in sys.argv[1:]:
+        if arg.startswith("-"):
+            continue
+        p = Path(arg)
+        if p.is_file() and p.suffix.lower() in allowed_exts:
+            result.append(p)
+    return result
+
+
+# GUI 建立完後，若有傳入檔案就直接預填到清單
+initial_files = get_startup_files({".xlsx", ".xls"})</code></pre>
+          </div>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              在檔案總管網址列輸入 <code>shell:sendto</code> 按 Enter，將 <code>MyTool.exe</code> 的<b>捷徑</b>放進去；之後對任何 Excel 或 PDF 按右鍵 →「傳送到」就能一秒開啟工具並帶入該檔案。
+            </p>
+          </div>
+        </section>
+
+        <section id="tray">
+          <h2>系統匣常駐（pystray）</h2>
+          <p>
+            若工具需要定時監控資料夾、排程同步或背景長任務，使用者往往不想讓視窗一直佔著工作列。利用 pystray 可將視窗縮小到右下角系統匣，按 X 時先隱藏，再從右鍵選單決定「顯示視窗」或「真正結束」。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">tkinter ＋ pystray 執行緒安全寫法</span>
+            </div>
+            <pre><code>import threading
+import tkinter as tk
+
+from PIL import Image
+import pystray
+
+
+def setup_tray(root: tk.Tk, icon_path: str):
+    image = Image.open(icon_path)
+
+    def show_window(icon, item):
+        # 務必透過 root.after 回到 Tk 主執行緒操作介面
+        root.after(0, lambda: (
+            root.deiconify(), root.lift(), root.focus_force(),
+        ))
+
+    def quit_app(icon, item):
+        icon.stop()
+        root.after(0, root.destroy)
+
+    menu = pystray.Menu(
+        pystray.MenuItem("顯示主視窗", show_window, default=True),
+        pystray.MenuItem("結束程式", quit_app),
+    )
+    tray_icon = pystray.Icon("MyTool", image, "我的辦公小工具", menu)
+
+    # 點右上角 X 時改為隱藏到系統匣
+    root.protocol("WM_DELETE_WINDOW", root.withdraw)
+    threading.Thread(target=tray_icon.run, daemon=True).start()
+    return tray_icon</code></pre>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              pystray 的選單回呼在背景執行緒執行，直接呼叫 tkinter 元件會閃退。所有 UI 操作一律包裝在 <code>root.after(0, ...)</code> 交回主執行緒。
+            </p>
+          </div>
+        </section>
+
+        <section id="notify">
+          <h2>Windows 桌面通知（winotify）</h2>
+          <p>
+            當批次轉換需要跑 1–3 分鐘，使用者通常會切去回信或看網頁。任務完成時跳出原生 Windows 右下角 Toast，並附上「開啟結果資料夾」按鈕，體驗會瞬間升級。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">原生 Toast 與快捷按鈕</span>
+            </div>
+            <pre><code>from pathlib import Path
+
+from winotify import Notification, audio
+
+
+def notify_done(output_file: Path, icon_path: Path) -&gt; None:
+    toast = Notification(
+        app_id="PDF 轉 Excel 工具",
+        title="轉換完成",
+        msg=f"已成功產出：{output_file.name}",
+        icon=str(icon_path.resolve()),  # 必須是絕對路徑
+    )
+    toast.set_audio(audio.Default, loop=False)
+    toast.add_actions(
+        label="開啟所在資料夾",
+        launch=str(output_file.parent.resolve()),
+    )
+    toast.show()</code></pre>
+          </div>
+          <p class="aside-note">
+            若通知沒顯示，先確認圖示是否傳入 <code>.resolve()</code> 絕對路徑，以及系統是否開啟「專注輔助／勿擾」。
+          </p>
+        </section>
+
+        <section id="polish">
+          <h2>專業感細節打磨</h2>
+          <div class="card-grid card-grid--two">
+            <div class="info-card">
+              <span class="info-card__tag">工作列</span>
+              <h4>AppUserModelID</h4>
+              <p>建立主視窗前呼叫 <code>SetCurrentProcessExplicitAppUserModelID('Company.ToolName.1.0')</code>，工作列才會顯示自己的圖示並支援釘選。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">高 DPI</span>
+              <h4>125%／150% 也要清晰</h4>
+              <p>啟動早期設定 <code>SetProcessDpiAwareness(1)</code>，並在 <code>build.args.json</code> 開啟 <code>"DpiManifest": true</code>。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">結果檔</span>
+              <h4>反白而不是只開資料夾</h4>
+              <p>使用 <code>explorer /select,&lt;完整路徑&gt;</code>，直接把剛產出的 Excel 反白標起來。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">雙螢幕</span>
+              <h4>記住視窗位置也會出事</h4>
+              <p>前一天在公司接雙螢幕（x=2100），隔天回家用筆電，還原座標會讓視窗跑到螢幕外。</p>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">反白結果檔與雙螢幕安全還原</span>
+            </div>
+            <pre><code>import subprocess
+import tkinter as tk
+from pathlib import Path
+
+
+def reveal_in_explorer(file_path: Path) -&gt; None:
+    """開啟檔案總管並反白選取指定檔案。"""
+    target = str(file_path.resolve())
+    subprocess.Popen(["explorer", "/select,", target])
+
+
+def safe_restore_geometry(
+    root: tk.Tk, x: int, y: int, w: int, h: int,
+) -&gt; None:
+    """避免外接螢幕移除後，視窗還原到看不見的區域。"""
+    sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+    if 0 &lt;= x &lt;= sw - 120 and 0 &lt;= y &lt;= sh - 80:
+        root.geometry(f"{w}x{h}+{x}+{y}")
+    else:
+        cx = max(0, (sw - w) // 2)
+        cy = max(0, (sh - h) // 2)
+        root.geometry(f"{w}x{h}+{cx}+{cy}")</code></pre>
+          </div>
+          <div class="callout callout--story">
+            <div class="callout__label">戰記</div>
+            <p>
+              雙螢幕座標是最容易被忽略的體貼。使用者不會回報「視窗開在螢幕外」，他只會說「程式壞了、打不開」。還原前檢查座標是否落在目前虛擬螢幕範圍，否則就置中。
+            </p>
+          </div>
+        </section>
+
+        <section id="selftest">
+          <h2>桌面整合的 --selftest</h2>
+          <p>
+            若專案同時使用 tkinterdnd2、pystray 與 winotify，請確保圖示檔（<code>assets/logo.png</code> 與 <code>icon.ico</code>）有透過 AddData 打包，並在 selftest 中驗證模組與資源存在。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">Mutex、模組與圖示資源驗證</span>
+            </div>
+            <pre><code>import sys
+from pathlib import Path
+
+
+def run_selftest() -&gt; int:
+    # 1. 驗證單一實例 Mutex 可建立並立即釋放
+    guard = SingleInstanceGuard("MyTool_SelfTest_Mutex")
+    assert guard.acquire()
+    guard.release()
+
+    # 2. 驗證第三方桌面整合模組可載入（視專案啟用）
+    # import tkinterdnd2
+    # import pystray
+    # import winotify
+
+    # 3. 驗證系統匣／通知所需圖示資源存在
+    base = Path(
+        getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
+    )
+    assert (base / "assets" / "logo.png").is_file(), "缺少 assets/logo.png"
+    return 0</code></pre>
+          </div>
+        </section>
+
+        <section id="acceptance">
+          <h2>交付前驗收清單</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>桌面整合驗收標準</caption>
+              <thead>
+                <tr><th>編號</th><th>檢查項目</th><th>驗收標準</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>雙擊重複啟動</td><td>程式已開啟時再雙擊，不會出現第二個視窗，且原視窗帶回前景。</td></tr>
+                <tr><td>2</td><td>含空白中文路徑拖放</td><td><code>C:\測試 資料夾\2026 月報.xlsx</code> 拖進視窗或拖到 .exe 能正確解析。</td></tr>
+                <tr><td>3</td><td>系統匣開關循環</td><td>按 X 縮到系統匣 → 還原 → 右鍵結束，工作管理員無殘留行程。</td></tr>
+                <tr><td>4</td><td>高 DPI 縮放</td><td>125% 或 150% 下文字清晰、按鈕無裁切或重疊。</td></tr>
+                <tr><td>5</td><td>工作列圖示與名稱</td><td>顯示自訂 LOGO（非預設羽毛圖示），懸停顯示正確中文標題。</td></tr>
+                <tr><td>6</td><td>通知與結果開啟</td><td>完成後收到 Toast，點「開啟結果」能在檔案總管反白目標檔。</td></tr>
+                <tr><td>7</td><td>異常結束復原</td><td>用工作管理員強制結束後重開，不會因鎖檔殘留而無法啟動。</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist">
+            <div class="checklist__head">
+              <strong>卷五 · 交付前檢分</strong>
+              <button class="btn btn--ghost btn--small" type="button" data-reset-checks>重設勾選</button>
+            </div>
+            <label class="check-item">
+              <input type="checkbox" data-check="mutex">
+              <span class="box" aria-hidden="true"></span>
+              <span>已加入 Mutex，重複雙擊不會開出第二個視窗。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="drop">
+              <span class="box" aria-hidden="true"></span>
+              <span>已用 <code>splitlist</code> 解析拖放，含空白與中文路徑正常。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="sendto">
+              <span class="box" aria-hidden="true"></span>
+              <span>已測試拖到 .exe 與右鍵「傳送到」帶入檔案。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="tray">
+              <span class="box" aria-hidden="true"></span>
+              <span>系統匣可顯示、還原、真正結束，無背景殘留。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="toast">
+              <span class="box" aria-hidden="true"></span>
+              <span>Toast 通知可顯示，圖示為絕對路徑且按鈕可開啟資料夾。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="dpi">
+              <span class="box" aria-hidden="true"></span>
+              <span>125%／150% 縮放下介面清晰，工作列圖示正確。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="dual-screen">
+              <span class="box" aria-hidden="true"></span>
+              <span>已驗證雙螢幕移除後，視窗不會開到螢幕外。</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="troubleshoot">
+          <h2>常見錯誤速查</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>桌面整合症狀對照表</caption>
+              <thead>
+                <tr><th>錯誤現象</th><th>常見原因</th><th>解決方式</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>TclError: unable to load tkdnd library</td>
+                  <td>未打包 tkinterdnd2 內附的 tkdnd 原生 DLL。</td>
+                  <td>建置時加入 <code>--collect-all tkinterdnd2</code>，並用 selftest 驗證。</td>
+                </tr>
+                <tr>
+                  <td>拖放含空白路徑被切成多段</td>
+                  <td>直接用 <code>event.data.split()</code> 解析 Tcl 字串。</td>
+                  <td>改用 <code>root.tk.splitlist(event.data)</code>。</td>
+                </tr>
+                <tr>
+                  <td>點系統匣選單還原視窗時閃退</td>
+                  <td>在 pystray 背景執行緒直接呼叫 tkinter 元件。</td>
+                  <td>所有 UI 操作包在 <code>root.after(0, ...)</code>。</td>
+                </tr>
+                <tr>
+                  <td>工作列顯示預設 Python 羽毛圖示</td>
+                  <td>未設定 AppUserModelID，或 iconbitmap 呼叫太晚。</td>
+                  <td>建立視窗前呼叫 <code>SetCurrentProcessExplicitAppUserModelID</code>。</td>
+                </tr>
+                <tr>
+                  <td>重開後視窗消失（工作列有但看不到）</td>
+                  <td>上次紀錄的外接螢幕座標已失效。</td>
+                  <td>還原 geometry 前檢查座標範圍，否則置中。</td>
+                </tr>
+                <tr>
+                  <td>winotify 通知沒顯示或沒圖示</td>
+                  <td>傳入相對路徑，或系統開啟專注輔助。</td>
+                  <td>icon 必傳 <code>.resolve()</code> 絕對路徑；確認通知未靜音。</td>
+                </tr>
+                <tr>
+                  <td>按 X 後 .exe 無法覆蓋更新</td>
+                  <td>視窗只是 <code>withdraw()</code> 隱藏，背景行程仍在跑。</td>
+                  <td>透過系統匣「結束程式」呼叫 <code>icon.stop()</code> 與 <code>root.destroy()</code>。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a href="office.html">
+          <small>PREV</small>
+          <strong>← 卷四 治國</strong>
+        </a>
+        <a class="next" href="roadmap.html">
+          <small>NEXT</small>
+          <strong>卷六 遠征 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 卷五</span>
+        <span>出處：<code>docs/Windows桌面整合與體驗優化指南_PyInstaller.docx</code></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

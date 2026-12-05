@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卷四 治國：辦公文件與資料庫｜Python 免安裝工具 戰記</title>
+  <meta name="description" content="Excel、PDF、Word、Access 與 Office COM 自動化工具的 PyInstaller 打包：套件選型、體積瘦身、ODBC 32/64 位元、CoInitialize 與行程清理。">
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem('sengoku-theme')) === 'night') {
+        document.documentElement.setAttribute('data-theme', 'night');
+      }
+    } catch (error) { /* ignore */ }
+  </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="office">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Python 免安裝工具 戰記 首頁">
+        <svg class="brand-crest" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="24" cy="11.5" r="4.2" fill="currentColor"/>
+          <circle cx="34.8" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="13.2" cy="30" r="4.2" fill="currentColor"/>
+          <circle cx="24" cy="24" r="3" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <strong>免安裝工具 戰記</strong>
+          <small>PYTHON × PYINSTALLER</small>
+        </span>
+      </a>
+
+      <nav class="volume-nav" aria-label="卷別導覽">
+        <a href="basics.html" data-page="basics">卷一<span>基礎</span></a>
+        <a href="gui.html" data-page="gui">卷二<span>選將</span></a>
+        <a href="selenium.html" data-page="selenium">卷三<span>出兵</span></a>
+        <a href="office.html" data-page="office">卷四<span>治國</span></a>
+        <a href="desktop.html" data-page="desktop">卷五<span>築城</span></a>
+        <a href="roadmap.html" data-page="roadmap">卷六<span>遠征</span></a>
+        <a href="appendix.html" data-page="appendix">附錄<span>軍鑑</span></a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-button search-open" type="button" aria-label="開啟全站搜尋">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16 16l4.5 4.5"></path>
+          </svg>
+          <span>搜尋</span>
+          <span class="search-hint">/</span>
+        </button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="切換為夜襲深色主題">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path>
+          </svg>
+          <span data-theme-label>夜襲</span>
+        </button>
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="開啟章節選單" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
+  </header>
+
+  <div class="page-shell">
+    <aside class="page-sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <p class="sidebar-kicker">卷四</p>
+        <h2 class="sidebar-title">治國</h2>
+        <nav class="toc" id="toc" aria-label="本頁目錄"></nav>
+        <div class="sidebar-note">
+          <strong>本卷目標</strong>
+          能判斷何時該甩掉 pandas、如何處理掃描 PDF 與 ODBC 位元數，並確保 COM 自動化不殘留 EXCEL.EXE。
+        </div>
+      </div>
+    </aside>
+
+    <main class="page-main" id="main">
+      <nav class="breadcrumb" aria-label="麵包屑">
+        <a href="index.html">首頁</a><span>卷四 治國</span>
+      </nav>
+
+      <header class="page-hero" data-kanji="治">
+        <p class="eyebrow">卷之四 · 治國</p>
+        <h1>辦公文件與資料庫<small>Excel、PDF、Word、Access 與 Office COM 的打包實戰</small></h1>
+        <p class="lead">
+          辦公自動化是 Windows 免安裝小工具最常見的場景，也是最容易在交付後卡關的領域：套件體積暴增、缺字型與模板、ODBC 驅動 32/64 位元不相容，或背景殘留 EXCEL.EXE 鎖死檔案。這卷整理最常踩到的地雷與標準解法。
+        </p>
+        <div class="hero-meta">
+          <span class="chip chip--vermilion">openpyxl / pdfplumber / pyodbc</span>
+          <span class="chip">ODBC 位元數排雷</span>
+          <span class="chip">COM 行程清理</span>
+        </div>
+      </header>
+
+      <article class="content">
+        <section id="traps">
+          <h2>辦公工具四大常見地雷</h2>
+          <div class="card-grid card-grid--two">
+            <div class="info-card">
+              <span class="info-card__tag">地雷 01</span>
+              <h4>為了一個 read_excel 引入 pandas</h4>
+              <p>只讀寫單純 Excel 卻引入 pandas ＋ numpy，exe 從 15 MB 暴增到 70 MB 以上。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">地雷 02</span>
+              <h4>ODBC 位元數不合</h4>
+              <p>64 位元 exe 看不到 32 位元 Access 驅動，直接報 <code>IM002</code> 找不到資料來源。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">地雷 03</span>
+              <h4>缺模板、字型與掃描 PDF</h4>
+              <p>PDF／Word 套件缺內建模板或字型；遇到掃描型 PDF 卻默默輸出空白 Excel。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">地雷 04</span>
+              <h4>COM 未初始化或未釋放</h4>
+              <p>背景執行緒未呼叫 <code>CoInitialize</code>，或例外後殘留隱藏的 EXCEL.EXE 鎖死檔案。</p>
+            </div>
+          </div>
+          <div class="callout callout--order">
+            <div class="callout__label">軍令</div>
+            <p>
+              選對套件往往比事後硬調 PyInstaller 參數更有效。先問「這個需求真的需要 pandas／COM 嗎？」再決定要不要承擔對應的體積與環境依賴。
+            </p>
+          </div>
+        </section>
+
+        <section id="packages">
+          <h2>辦公與資料庫套件選型</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>常見套件、打包增量與選型重點</caption>
+              <thead>
+                <tr><th>應用領域</th><th>推薦套件</th><th>預估增量</th><th>選型與打包重點</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Excel（.xlsx）</td>
+                  <td><code>openpyxl</code> / <code>xlsxwriter</code></td>
+                  <td>+3 ~ 6 MB</td>
+                  <td>純讀寫首選，無 C 擴充依賴、打包最乾淨。讀大檔建議 <code>read_only=True</code>。</td>
+                </tr>
+                <tr>
+                  <td>舊版 Excel（.xls）</td>
+                  <td><code>xlrd</code></td>
+                  <td>+1 MB</td>
+                  <td>僅支援讀取舊版 <code>.xls</code>（2.0+ 已移除 .xlsx 支援）。與 pandas 併用時注意動態 engine 匯入。</td>
+                </tr>
+                <tr>
+                  <td>資料整理／轉表</td>
+                  <td><code>pandas</code> + <code>numpy</code></td>
+                  <td>+45 ~ 80 MB</td>
+                  <td>功能最強但體積暴增，易拉入多餘測試檔。單純讀寫欄位建議改用 openpyxl。</td>
+                </tr>
+                <tr>
+                  <td>PDF 表格擷取</td>
+                  <td><code>pdfplumber</code></td>
+                  <td>+8 ~ 15 MB</td>
+                  <td>底層 pdfminer.six，表格解析準確；僅適用文字型 PDF，掃描圖片型會讀出空字串。</td>
+                </tr>
+                <tr>
+                  <td>PDF 高速解析／轉圖</td>
+                  <td><code>PyMuPDF</code>（fitz）</td>
+                  <td>+20 ~ 35 MB</td>
+                  <td>C 原生引擎快、支援轉圖與合併分割；體積較大，建議搭配 <code>--onedir</code>。</td>
+                </tr>
+                <tr>
+                  <td>PDF 報表生成</td>
+                  <td><code>reportlab</code></td>
+                  <td>+8 ~ 12 MB</td>
+                  <td>生成 PDF 必備；中文字型不可寫死系統路徑，應放進 <code>assets/</code> 並以 <code>resource_path()</code> 載入。</td>
+                </tr>
+                <tr>
+                  <td>Word（.docx）</td>
+                  <td><code>python-docx</code></td>
+                  <td>+3 ~ 5 MB</td>
+                  <td>底層依賴 lxml；部分環境會遺失內建 <code>default.docx</code>，必要時補 <code>--collect-data docx</code>。</td>
+                </tr>
+                <tr>
+                  <td>Access / SQL Server</td>
+                  <td><code>pyodbc</code></td>
+                  <td>+1 ~ 2 MB</td>
+                  <td>套件本身極輕；真正的地雷是目標機 ODBC Driver 是否安裝、32/64 位元是否與 exe 一致。</td>
+                </tr>
+                <tr>
+                  <td>Office COM 自動化</td>
+                  <td><code>pywin32</code>（win32com）</td>
+                  <td>+6 ~ 10 MB</td>
+                  <td>可保留巨集、重算公式、轉 PDF、操作 Outlook；需目標機已安裝 Office。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              純 openpyxl、python-docx、pyodbc、pdfplumber 這類輕量工具，<code>--onefile</code> 通常落在 15–30 MB；只要引入 pandas、PyMuPDF 或大量字型，建議改用 <code>--onedir</code> 並壓縮成 zip 交付，避免每次啟動解壓 5–10 秒。
+            </p>
+          </div>
+        </section>
+
+        <section id="excel">
+          <h2>Excel 讀寫與鎖檔防呆</h2>
+          <p>
+            很多小工具（Excel 轉 Access、整理報表）其實只需要讀取儲存格與工作表名稱。若只為了一個 <code>read_excel()</code> 就引入 pandas，體積會多出 50 MB 以上。業務邏輯單純時，優先直接用 openpyxl。
+          </p>
+          <h3>使用 pandas 時務必注意</h3>
+          <ul class="list-clean">
+            <li><b>動態 Engine 匯入：</b><code>pandas.read_excel()</code> 會在執行期動態載入 openpyxl 或 xlrd，請在 requirements 與 hiddenimports 明確列出，並用 <code>--selftest</code> 驗證。</li>
+            <li><b>檔案被 Excel 開啟時的鎖定檢查：</b>同事常一邊開著 Excel 一邊點匯出，直接寫入會觸發 <code>PermissionError</code>。寫入前先預檢並給出中文提示。</li>
+          </ul>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">寫入前的檔案佔用預檢</span>
+            </div>
+            <pre><code>from pathlib import Path
+
+
+def ensure_file_writable(path: Path) -&gt; None:
+    """確認目標檔沒有被 Excel / Access 鎖定。"""
+    if not path.exists():
+        return
+    try:
+        with open(path, "r+b"):
+            pass
+    except PermissionError as exc:
+        raise RuntimeError(
+            f"檔案目前正被其他程式開啟，請先關閉後再試：\n{path.name}"
+        ) from exc</code></pre>
+          </div>
+        </section>
+
+        <section id="pdf">
+          <h2>PDF 解析與生成</h2>
+          <h3>文字型 vs 掃描型 PDF 防呆</h3>
+          <p>
+            使用 pdfplumber 或 pypdf 時，若遇到影印掃描的 PDF，程式不會報錯，而是默默輸出空白 Excel。實務上應在解析前幾頁後檢查擷取到的文字總長度，若為 0 就明確提示「此 PDF 為掃描圖片檔，無法直接擷取表格」。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">掃描檔檢查與資源路徑</span>
+            </div>
+            <pre><code>import sys
+from pathlib import Path
+
+
+def resource_path(rel: str) -&gt; Path:
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base / rel
+
+
+def check_text_based_pdf(pdf_path: Path, sample_pages: int = 3) -&gt; bool:
+    import pdfplumber
+    with pdfplumber.open(pdf_path) as pdf:
+        for page in pdf.pages[:sample_pages]:
+            if (page.extract_text() or "").strip():
+                return True
+    return False</code></pre>
+          </div>
+
+          <h3>ReportLab 中文亂碼排除</h3>
+          <p>
+            生成中文 PDF 時切勿硬寫 <code>C:\Windows\Fonts\msjh.ttc</code>：不同 Windows 版本字型檔名或授權格式不同，TTC 集合檔也可能不支援。應將開源中文字型（如 <code>NotoSansTC-Regular.ttf</code>）放入 <code>assets/fonts/</code>，透過 AddData 打包，並以 <code>resource_path()</code> 載入。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">內嵌中文字型</span>
+            </div>
+            <pre><code>from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+
+font_path = resource_path("assets/fonts/NotoSansTC-Regular.ttf")
+pdfmetrics.registerFont(TTFont("NotoSansTC", str(font_path)))
+
+# 使用時：
+# canvas.setFont("NotoSansTC", 12)</code></pre>
+          </div>
+        </section>
+
+        <section id="word">
+          <h2>Word（python-docx）實戰</h2>
+          <div class="card-grid">
+            <div class="info-card">
+              <span class="info-card__tag">問題 01</span>
+              <h4>遺失 default.docx 模板</h4>
+              <p><code>Document()</code> 會讀取套件內的 <code>templates/default.docx</code>；打包後若出現 <code>PackageNotFoundError</code>，建置時加上 <code>--collect-data docx</code>。</p>
+            </div>
+            <div class="info-card">
+              <span class="info-card__tag">問題 02</span>
+              <h4>中文字型只套用到英文</h4>
+              <p>設定 <code>run.font.name</code> 只影響英數字，必須同時設定 XML 的 <code>w:eastAsia</code> 屬性。</p>
+            </div>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">同時設定西文與東亞字型</span>
+            </div>
+            <pre><code>from docx.oxml.ns import qn
+
+run.font.name = "微軟正黑體"
+run._element.rPr.rFonts.set(qn("w:eastAsia"), "微軟正黑體")</code></pre>
+          </div>
+          <p class="aside-note">
+            打包指令：<code>--collect-data docx</code>，或在 spec 使用 <code>collect_data_files('docx')</code>。
+          </p>
+        </section>
+
+        <section id="odbc">
+          <h2>Access 與 SQL Server：ODBC 位元數排雷</h2>
+          <p>
+            Windows 的 ODBC 驅動嚴格區分位元數：64 位元 exe 只能看見 64 位元驅動，32 位元 exe 只能看見 32 位元驅動。許多企業電腦安裝的是 32 位元 Office，若你用 64 位元 Python 打包，在同事電腦上就會直接拋出：
+          </p>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              <code>pyodbc.InterfaceError: ('IM002', '[IM002] [Microsoft][ODBC 驅動程式管理員] 找不到資料來源名稱且未指定預設的驅動程式')</code>
+            </p>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <caption>依目標機 Office／驅動狀態決定建置方式</caption>
+              <thead>
+                <tr><th>目標機狀態</th><th>開發機打包建議</th><th>實務處置</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>全公司統一 64 位元 Office</td>
+                  <td>使用 64 位元 Python 打包（主流）</td>
+                  <td>直接使用預設 64 位元建置，相容性最佳。</td>
+                </tr>
+                <tr>
+                  <td>目標機多為 32 位元 Office</td>
+                  <td>改用 32 位元 Python <code>.venv32</code> 打包</td>
+                  <td>安裝 Python 3.12 (32-bit) 建立獨立環境，即可共用 32 位元 Access 驅動。</td>
+                </tr>
+                <tr>
+                  <td>目標機未安裝 Access</td>
+                  <td>維持 64 位元打包 ＋ 啟動前驅動檢查</td>
+                  <td>偵測不到驅動時立即彈窗，引導安裝對應位元數的 Access Database Engine 2016 Redistributable。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">連線前偵測 Access ODBC 驅動</span>
+            </div>
+            <pre><code>import platform
+import pyodbc
+
+
+def find_access_driver() -&gt; str:
+    """尋找與目前執行檔同位元數的 Access ODBC 驅動。"""
+    arch = platform.architecture()[0]  # '64bit' 或 '32bit'
+    drivers = pyodbc.drivers()
+    for name in drivers:
+        if "Microsoft Access Driver" in name and "*.accdb" in name:
+            return name
+    raise RuntimeError(
+        f"本機找不到 {arch} 版本的 Microsoft Access ODBC 驅動程式。\n"
+        f"目前偵測到的驅動：{', '.join(drivers) or '（無）'}\n"
+        f"請安裝對應 {arch} 的 Access Database Engine Redistributable，"
+        f"或改用與本機 Office 位元數一致的程式版本。"
+    )</code></pre>
+          </div>
+        </section>
+
+        <section id="access">
+          <h2>Access 連線安全與鎖定清理</h2>
+          <ul class="list-clean">
+            <li><b>務必使用 <code>with</code> 管理連線與游標：</b>連線沒有正常關閉時，資料夾會殘留 <code>.laccdb</code> 鎖定檔，導致檔案無法搬移或再次寫入。</li>
+            <li><b>中文與含空白的資料表／欄位名：</b>SQL 語句一律用方括號包起來，例如 <code>INSERT INTO [銷售明細] ([訂單編號], [金額]) VALUES (?, ?)</code>，並永遠使用參數化查詢避免單引號爆掉。</li>
+            <li><b>大筆資料寫入：</b>SQL Server 可設 <code>cursor.fast_executemany = True</code> 提速數十倍；寫入 Access 時部分 ODBC 版本對長字串或 NULL 支援不穩，建議每 500–1000 筆分批 <code>commit()</code>。</li>
+          </ul>
+          <div class="callout callout--tip">
+            <div class="callout__label">要點</div>
+            <p>
+              連線字串與 SQL 請集中管理，不要把連線字串散落在各處。交付前用 <code>pyodbc.drivers()</code> 在目標機列一次驅動清單，比事後猜 IM002 快得多。
+            </p>
+          </div>
+        </section>
+
+        <section id="com">
+          <h2>Office COM 自動化（pywin32）</h2>
+          <p>
+            當需求涉及保留 Excel 複雜樣式與巨集（<code>.xlsm</code>）、強制重算公式、直接另存 PDF，或透過本機 Outlook 寄信時，openpyxl 與 python-docx 無法勝任，必須使用 pywin32。
+          </p>
+          <h3>三大執行期陷阱</h3>
+          <div class="table-scroll">
+            <table>
+              <caption>COM 自動化最常見的錯誤</caption>
+              <thead>
+                <tr><th>陷阱</th><th>症狀</th><th>解法</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>背景執行緒未初始化 COM</td>
+                  <td><code>(-2147221008, '尚未呼叫 CoInitialize')</code></td>
+                  <td>子執行緒開頭呼叫 <code>pythoncom.CoInitialize()</code>，finally 呼叫 <code>CoUninitialize()</code>。</td>
+                </tr>
+                <tr>
+                  <td>使用 EnsureDispatch</td>
+                  <td>打包後唯讀環境或受限電腦報 <code>AttributeError</code></td>
+                  <td>改用 <code>win32com.client.DispatchEx("Excel.Application")</code>，免 gen_py 快取且啟動獨立行程。</td>
+                </tr>
+                <tr>
+                  <td>未關閉提示視窗</td>
+                  <td>Excel 跳出隱藏對話框，程式永遠卡住</td>
+                  <td>設定 <code>Visible = False</code> 與 <code>DisplayAlerts = False</code>。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">安全啟動 Excel COM 並徹底清除行程</span>
+            </div>
+            <pre><code>import gc
+from pathlib import Path
+
+import pythoncom
+import win32com.client
+
+
+def export_excel_to_pdf(xlsx_path: Path, pdf_path: Path) -&gt; None:
+    """可在 GUI 背景執行緒安全執行的 Excel 轉 PDF。"""
+    pythoncom.CoInitialize()
+    excel = None
+    wb = None
+    try:
+        excel = win32com.client.DispatchEx("Excel.Application")
+        excel.Visible = False
+        excel.DisplayAlerts = False
+        excel.ScreenUpdating = False
+
+        # COM 必須傳入絕對路徑字串
+        wb = excel.Workbooks.Open(
+            str(xlsx_path.resolve()),
+            ReadOnly=True,
+        )
+        wb.ExportAsFixedFormat(0, str(pdf_path.resolve()))  # 0 = xlTypePDF
+    finally:
+        if wb is not None:
+            try:
+                wb.Close(SaveChanges=False)
+            except Exception:
+                pass
+            del wb
+        if excel is not None:
+            try:
+                excel.Quit()
+            except Exception:
+                pass
+            del excel
+        gc.collect()
+        pythoncom.CoUninitialize()</code></pre>
+          </div>
+          <div class="callout callout--warning">
+            <div class="callout__label">伏兵注意</div>
+            <p>
+              即使寫了 <code>excel.Quit()</code>，只要 Python 變數（<code>wb</code>、<code>ws</code>、<code>range</code>）還持有 COM 物件參考，EXCEL.EXE 就會留在工作管理員。務必依序 <b>Close → del 子物件 → Quit → del excel → gc.collect() → CoUninitialize()</b>。
+            </p>
+          </div>
+        </section>
+
+        <section id="selftest">
+          <h2>辦公工具專屬 --selftest</h2>
+          <p>
+            建置完 exe 後由 <code>build.ps1</code> 自動執行，在交付前攔截「缺引擎」、「缺模板」、「缺資源檔」等低級錯誤。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">Python</span>
+              <span class="code-title">記憶體內測試 Excel、模板與 pyodbc</span>
+            </div>
+            <pre><code>import io
+import sys
+
+
+def run_selftest() -&gt; int:
+    # 1. Excel 讀寫引擎（記憶體內，不碰磁碟）
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = "selftest"
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    assert openpyxl.load_workbook(buf).active["A1"].value == "selftest"
+
+    # 2. PDF / Word 套件（視專案依賴啟用）
+    # import pdfplumber
+    # import docx
+    # docx.Document()  # 驗證 default.docx 模板存在
+
+    # 3. pyodbc 可匯入並列出驅動（不強制目標機必裝 Access）
+    import pyodbc
+    _ = pyodbc.drivers()
+
+    # 4. 必要內附資源
+    # assert resource_path("assets/logo.png").is_file()
+    return 0
+
+
+if "--selftest" in sys.argv:
+    sys.exit(run_selftest())</code></pre>
+          </div>
+        </section>
+
+        <section id="slim">
+          <h2>打包設定與體積瘦身</h2>
+          <p>
+            若專案確實需要使用 pandas，可在 spec 的 excludes 排除不會用到的科學計算與測試套件，通常可立即減少 15–40 MB，並縮短打包時間。
+          </p>
+          <div class="code-card">
+            <div class="code-card__bar">
+              <span class="code-card__dots"><i></i><i></i><i></i></span>
+              <span class="code-lang">JSON</span>
+              <span class="code-title">build.args.json 範例</span>
+            </div>
+            <pre><code>{
+  "Entry": "ExcelToAccess.py",
+  "Name": "ExcelToAccess",
+  "Icon": "assets/logo.png",
+  "Version": "1.0.0",
+  "ProductName": "Excel → Access 匯入工具",
+  "FileDescription": "Excel 工作頁匯入 Access 資料庫",
+  "AddData": ["assets;assets"],
+  "HiddenImports": ["openpyxl", "xlrd", "pyodbc"],
+  "Excludes": [
+    "matplotlib", "scipy", "pytest", "IPython",
+    "jupyter", "tkinter.test"
+  ],
+  "SelfTest": true,
+  "DpiManifest": true
+}</code></pre>
+          </div>
+          <p class="aside-note">
+            鍵名可能依 <code>build.ps1</code> 版本使用 <code>HiddenImport</code>／<code>Exclude</code> 或 <code>HiddenImports</code>／<code>Excludes</code>，請以專案腳本實際支援的欄位為準。
+          </p>
+        </section>
+
+        <section id="acceptance">
+          <h2>驗收清單</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>辦公與資料庫工具交付前檢查</caption>
+              <thead>
+                <tr><th>編號</th><th>檢查項目</th><th>驗收標準</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>自動化自我檢查</td><td>執行 <code>Tool.exe --selftest</code> 回傳 exit code 0，引擎、模板與資源齊全。</td></tr>
+                <tr><td>2</td><td>缺少驅動／Office</td><td>在沒有 Access 或位元數不同的乾淨機測試，能跳出清楚中文引導，而非英文 traceback。</td></tr>
+                <tr><td>3</td><td>開啟中檔案防呆</td><td>先用 Excel 開啟來源／目標檔再執行，能提示「請先關閉檔案」而不崩潰。</td></tr>
+                <tr><td>4</td><td>中文與空白路徑</td><td>放入 <code>C:\Users\測試\桌面\月報 2026\</code> 完整實測。</td></tr>
+                <tr><td>5</td><td>掃描 PDF／空資料</td><td>丟入純圖片 PDF、空白工作表或特殊符號欄位，程式能優雅提示。</td></tr>
+                <tr><td>6</td><td>無殘留 Office 行程</td><td>使用 pywin32 後，工作管理員沒有殘留 EXCEL.EXE／WINWORD.EXE。</td></tr>
+                <tr><td>7</td><td>交付說明文件</td><td>標註是否需安裝 Access Database Engine（含位元數）或本機 Office。</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist">
+            <div class="checklist__head">
+              <strong>卷四 · 交付前檢分</strong>
+              <button class="btn btn--ghost btn--small" type="button" data-reset-checks>重設勾選</button>
+            </div>
+            <label class="check-item">
+              <input type="checkbox" data-check="engine">
+              <span class="box" aria-hidden="true"></span>
+              <span>已驗證 Excel／PDF／Word 引擎與內建模板都存在。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="driver-bit">
+              <span class="box" aria-hidden="true"></span>
+              <span>已確認目標機 ODBC 驅動位元數與 exe 一致，或已提供引導安裝。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="locked-file">
+              <span class="box" aria-hidden="true"></span>
+              <span>已測試檔案被 Excel／Access 開啟時的友善提示。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="scanned-pdf">
+              <span class="box" aria-hidden="true"></span>
+              <span>已測試掃描型 PDF，能提示需 OCR 而非輸出空白。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="com-clean">
+              <span class="box" aria-hidden="true"></span>
+              <span>COM 流程結束或報錯後，工作管理員無殘留 Office 行程。</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" data-check="com-init">
+              <span class="box" aria-hidden="true"></span>
+              <span>背景執行緒已呼叫 <code>CoInitialize</code>／<code>CoUninitialize</code>。</span>
+            </label>
+          </div>
+        </section>
+
+        <section id="troubleshoot">
+          <h2>常見錯誤速查</h2>
+          <div class="table-scroll">
+            <table>
+              <caption>辦公與資料庫症狀對照表</caption>
+              <thead>
+                <tr><th>錯誤現象</th><th>常見原因</th><th>解決方式</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>IM002：找不到資料來源名稱</td>
+                  <td>目標機未裝 Access ODBC Driver，或 32/64 位元與 exe 不一致。</td>
+                  <td>用 <code>pyodbc.drivers()</code> 檢查；安裝同位元數 Access Database Engine，或改用 32 位元 Python 建置。</td>
+                </tr>
+                <tr>
+                  <td>Missing optional dependency 'openpyxl'／'xlrd'</td>
+                  <td>pandas 動態載入 Excel engine，靜態分析未收集。</td>
+                  <td>確認 venv 已安裝，並加入 hiddenimports。</td>
+                </tr>
+                <tr>
+                  <td>PackageNotFoundError（python-docx）</td>
+                  <td>內建 <code>templates/default.docx</code> 未被打包。</td>
+                  <td>加上 <code>--collect-data docx</code> 或 <code>collect_data_files('docx')</code>。</td>
+                </tr>
+                <tr>
+                  <td>(-2147221008) 尚未呼叫 CoInitialize</td>
+                  <td>在 GUI 背景執行緒直接呼叫 win32com。</td>
+                  <td>執行緒開頭 <code>CoInitialize()</code>，finally 呼叫 <code>CoUninitialize()</code>。</td>
+                </tr>
+                <tr>
+                  <td>工作管理員殘留多個 EXCEL.EXE</td>
+                  <td>COM 物件未釋放或例外跳過 <code>Quit()</code>。</td>
+                  <td>使用 DispatchEx，finally 依序 Close → del → Quit → gc.collect()。</td>
+                </tr>
+                <tr>
+                  <td>PermissionError: [Errno 13]</td>
+                  <td>目標檔正被使用者開啟，或寫入唯讀目錄。</td>
+                  <td>寫入前做 <code>r+b</code> 佔用檢查；設定與 log 改寫入 <code>%LOCALAPPDATA%</code>。</td>
+                </tr>
+                <tr>
+                  <td>PDF 轉換成功但 Excel 全空</td>
+                  <td>輸入的是掃描圖片型 PDF，無文字層。</td>
+                  <td>解析前抽樣 <code>extract_text()</code>，全空則提示需先 OCR。</td>
+                </tr>
+                <tr>
+                  <td>單檔 exe 超過 80 MB 且啟動慢</td>
+                  <td>誤把 pandas／numpy／scipy／matplotlib 全包進 onefile。</td>
+                  <td>不需 pandas 時改用 openpyxl；必用時加 excludes 並改用 onedir。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+
+      <nav class="pager" aria-label="卷別翻頁">
+        <a href="selenium.html">
+          <small>PREV</small>
+          <strong>← 卷三 出兵</strong>
+        </a>
+        <a class="next" href="desktop.html">
+          <small>NEXT</small>
+          <strong>卷五 築城 →</strong>
+        </a>
+      </nav>
+
+      <footer class="site-footer">
+        <span>Python 免安裝工具 戰記 · 卷四</span>
+        <span>出處：<code>docs/辦公文件與資料庫套件打包指南_PyInstaller.docx</code></span>
+      </footer>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="回到頁面頂端">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+  </button>
+
+  <div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="全站搜尋" aria-hidden="true">
+    <div class="search-panel">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M16 16l4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜尋章節、套件、錯誤訊息…" aria-label="搜尋全站內容" autocomplete="off">
+        <button class="search-close" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <div class="search-empty" id="searchEmpty" style="display:none">找不到符合的內容，換個關鍵字試試。</div>
+      <div class="search-foot">
+        <span>↑↓ 選擇</span>
+        <span>Enter 前往</span>
+        <span>Esc 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
